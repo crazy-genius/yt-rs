@@ -12,3 +12,5 @@ pub const ENDPOINT_ARTICLES: &str = "articles";
 pub const ENDPOINT_PROJECTS: &str = "projects";
 #[allow(dead_code)]
 pub const ENDPOINT_EXTENSION: &str = "extensionEndpoints";
+pub const ENDPOINT_COMMANDS: &str = "commands";
+pub const ENDPOINT_ADMIN_PROJECTS: &str = "admin/projects";

@@ -1,5 +1,7 @@
 use crate::YoutrackError;
+pub use crate::clients::commands::*;
 pub use crate::clients::issues::*;
+use crate::clients::projects::ProjectsApi;
 use crate::clients::users::UsersApi;
 use crate::constants::REST_API_PREFIX;
 use crate::models::ApiError;
@@ -8,6 +10,7 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 mod articles;
+mod commands;
 mod issues;
 mod projects;
 mod users;
@@ -136,6 +139,14 @@ impl YoutrackClient {
 
     pub fn issues_api(&self) -> IssuesApi<'_> {
         IssuesApi { internal: self }
+    }
+
+    pub fn commands_api(&self) -> CommandsApi<'_> {
+        CommandsApi { internal: self }
+    }
+
+    pub fn projects_api(&self) -> ProjectsApi<'_> {
+        ProjectsApi { internal: self }
     }
 }
 
