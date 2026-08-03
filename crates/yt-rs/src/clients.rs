@@ -1,6 +1,8 @@
 use crate::YoutrackError;
+pub use crate::clients::articles::*;
 pub use crate::clients::commands::*;
 pub use crate::clients::issues::*;
+pub use crate::clients::params::*;
 use crate::clients::projects::ProjectsApi;
 use crate::clients::users::UsersApi;
 use crate::constants::REST_API_PREFIX;
@@ -12,13 +14,13 @@ use serde::de::DeserializeOwned;
 mod articles;
 mod commands;
 mod issues;
+mod params;
 mod projects;
 mod users;
 
 #[derive(Clone)]
 pub enum AuthorizationFlow {
     PermanentBearerToken(String),
-    OAuthFlow,
 }
 
 #[derive(Clone)]
@@ -44,7 +46,34 @@ impl YoutrackClient {
         Ok(Self { http, base_uri, authorization_flow: auth_flow })
     }
 
-    pub(crate) async fn inner_send_with_serde<Q, B, R>(
+    pub(crate) async fn get<Q, R>(&self, path: &str, query: Option<&Q>) -> crate::Result<R>
+    where
+        Q: Serialize + ?Sized,
+        R: DeserializeOwned,
+    {
+        self.send::<Q, (), R>(path, Method::GET, query, None).await
+    }
+
+    pub(crate) async fn post<Q, B, R>(
+        &self,
+        path: &str,
+        query: Option<&Q>,
+        body: &B,
+    ) -> crate::Result<R>
+    where
+        Q: Serialize + ?Sized,
+        B: Serialize + ?Sized,
+        R: DeserializeOwned,
+    {
+        self.send(path, Method::POST, query, Some(body)).await
+    }
+
+    /// YouTrack answers every `DELETE` with `200 OK` and an empty body.
+    pub(crate) async fn delete(&self, path: &str) -> crate::Result<()> {
+        self.send::<(), (), ()>(path, Method::DELETE, None, None).await
+    }
+
+    async fn send<Q, B, R>(
         &self,
         path: &str,
         method: Method,
@@ -125,7 +154,6 @@ impl YoutrackClient {
     ) -> reqwest::Result<Response> {
         let req = match &self.authorization_flow {
             AuthorizationFlow::PermanentBearerToken(token) => req.bearer_auth(token),
-            AuthorizationFlow::OAuthFlow => unreachable!(),
         };
 
         let request = req.build()?;
@@ -147,6 +175,10 @@ impl YoutrackClient {
 
     pub fn projects_api(&self) -> ProjectsApi<'_> {
         ProjectsApi { internal: self }
+    }
+
+    pub fn articles_api(&self) -> ArticlesApi<'_> {
+        ArticlesApi { internal: self }
     }
 }
 

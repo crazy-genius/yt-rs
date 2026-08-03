@@ -1,7 +1,6 @@
-use crate::clients::issues::{ListParams, MutationParams};
+use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, IssueComment, Reaction, YoutrackClient};
-use reqwest::Method;
 
 pub struct CommentsApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -18,14 +17,7 @@ impl<'a> CommentsApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<IssueComment>> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, (), Vec<IssueComment>>(
-                self.base().as_str(),
-                Method::GET,
-                Some(&query),
-                None,
-            )
-            .await
+        self.internal.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -33,14 +25,7 @@ impl<'a> CommentsApi<'a> {
         comment_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueComment> {
-        self.internal
-            .inner_send_with_serde::<_, (), IssueComment>(
-                format!("{}/{comment_id}", self.base()).as_str(),
-                Method::GET,
-                fields.as_ref(),
-                None,
-            )
-            .await
+        self.internal.get(format!("{}/{comment_id}", self.base()).as_str(), fields.as_ref()).await
     }
 
     pub async fn create(
@@ -49,14 +34,7 @@ impl<'a> CommentsApi<'a> {
         params: MutationParams,
     ) -> crate::Result<IssueComment> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, IssueComment, IssueComment>(
-                self.base().as_str(),
-                Method::POST,
-                Some(&query),
-                Some(comment),
-            )
-            .await
+        self.internal.post(self.base().as_str(), Some(&query), comment).await
     }
 
     pub async fn update(
@@ -67,24 +45,12 @@ impl<'a> CommentsApi<'a> {
     ) -> crate::Result<IssueComment> {
         let query = params.into_query();
         self.internal
-            .inner_send_with_serde::<_, IssueComment, IssueComment>(
-                format!("{}/{comment_id}", self.base()).as_str(),
-                Method::POST,
-                Some(&query),
-                Some(comment),
-            )
+            .post(format!("{}/{comment_id}", self.base()).as_str(), Some(&query), comment)
             .await
     }
 
     pub async fn delete(&self, comment_id: &str) -> crate::Result<()> {
-        self.internal
-            .inner_send_with_serde::<(), (), ()>(
-                format!("{}/{comment_id}", self.base()).as_str(),
-                Method::DELETE,
-                None,
-                None,
-            )
-            .await
+        self.internal.delete(format!("{}/{comment_id}", self.base()).as_str()).await
     }
 }
 
@@ -100,14 +66,7 @@ impl<'a> CommentReactionsApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<Reaction>> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, (), Vec<Reaction>>(
-                self.base().as_str(),
-                Method::GET,
-                Some(&query),
-                None,
-            )
-            .await
+        self.internal.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -115,14 +74,7 @@ impl<'a> CommentReactionsApi<'a> {
         reaction_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Reaction> {
-        self.internal
-            .inner_send_with_serde::<_, (), Reaction>(
-                format!("{}/{reaction_id}", self.base()).as_str(),
-                Method::GET,
-                fields.as_ref(),
-                None,
-            )
-            .await
+        self.internal.get(format!("{}/{reaction_id}", self.base()).as_str(), fields.as_ref()).await
     }
 
     pub async fn add(
@@ -130,24 +82,10 @@ impl<'a> CommentReactionsApi<'a> {
         reaction: &Reaction,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Reaction> {
-        self.internal
-            .inner_send_with_serde::<_, Reaction, Reaction>(
-                self.base().as_str(),
-                Method::POST,
-                fields.as_ref(),
-                Some(reaction),
-            )
-            .await
+        self.internal.post(self.base().as_str(), fields.as_ref(), reaction).await
     }
 
     pub async fn delete(&self, reaction_id: &str) -> crate::Result<()> {
-        self.internal
-            .inner_send_with_serde::<(), (), ()>(
-                format!("{}/{reaction_id}", self.base()).as_str(),
-                Method::DELETE,
-                None,
-                None,
-            )
-            .await
+        self.internal.delete(format!("{}/{reaction_id}", self.base()).as_str()).await
     }
 }

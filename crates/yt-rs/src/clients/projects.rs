@@ -1,8 +1,7 @@
-use crate::ListParams;
 use crate::YoutrackClient;
+use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_ADMIN_PROJECTS;
 use crate::models::Project;
-use reqwest::Method;
 
 pub struct ProjectsApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -11,14 +10,7 @@ pub struct ProjectsApi<'a> {
 impl<'a> ProjectsApi<'a> {
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<Project>> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, (), Vec<Project>>(
-                ENDPOINT_ADMIN_PROJECTS,
-                Method::GET,
-                Some(&query),
-                None,
-            )
-            .await
+        self.internal.get(ENDPOINT_ADMIN_PROJECTS, Some(&query)).await
     }
 }
 

@@ -1,6 +1,5 @@
 use crate::YoutrackClient;
 use crate::constants::ENDPOINT_COMMANDS;
-use reqwest::Method;
 use serde::{Deserialize, Serialize};
 
 /// Запрос POST /api/commands — применение YouTrack command language.
@@ -47,14 +46,7 @@ pub struct CommandsApi<'a> {
 
 impl<'a> CommandsApi<'a> {
     pub async fn apply(&self, req: &CommandListRequest) -> crate::Result<CommandListResponse> {
-        self.internal
-            .inner_send_with_serde::<(), _, CommandListResponse>(
-                ENDPOINT_COMMANDS,
-                Method::POST,
-                None,
-                Some(req),
-            )
-            .await
+        self.internal.post::<(), _, _>(ENDPOINT_COMMANDS, None, req).await
     }
 }
 

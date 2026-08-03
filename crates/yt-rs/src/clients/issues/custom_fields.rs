@@ -1,7 +1,6 @@
-use crate::clients::issues::{ListParams, MutationParams};
+use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, IssueCustomField, YoutrackClient};
-use reqwest::Method;
 
 pub struct CustomFieldsApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -14,14 +13,7 @@ impl<'a> CustomFieldsApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<IssueCustomField>> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, (), Vec<IssueCustomField>>(
-                self.base().as_str(),
-                Method::GET,
-                Some(&query),
-                None,
-            )
-            .await
+        self.internal.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -29,14 +21,7 @@ impl<'a> CustomFieldsApi<'a> {
         field_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueCustomField> {
-        self.internal
-            .inner_send_with_serde::<_, (), IssueCustomField>(
-                format!("{}/{field_id}", self.base()).as_str(),
-                Method::GET,
-                fields.as_ref(),
-                None,
-            )
-            .await
+        self.internal.get(format!("{}/{field_id}", self.base()).as_str(), fields.as_ref()).await
     }
 
     pub async fn update(
@@ -47,12 +32,7 @@ impl<'a> CustomFieldsApi<'a> {
     ) -> crate::Result<IssueCustomField> {
         let query = params.into_query();
         self.internal
-            .inner_send_with_serde::<_, IssueCustomField, IssueCustomField>(
-                format!("{}/{field_id}", self.base()).as_str(),
-                Method::POST,
-                Some(&query),
-                Some(field),
-            )
+            .post(format!("{}/{field_id}", self.base()).as_str(), Some(&query), field)
             .await
     }
 }

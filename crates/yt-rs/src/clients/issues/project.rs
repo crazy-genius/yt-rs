@@ -1,7 +1,6 @@
-use crate::clients::issues::MutationParams;
+use crate::clients::params::MutationParams;
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, Project, YoutrackClient};
-use reqwest::Method;
 
 pub struct IssueProjectApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -13,14 +12,7 @@ impl<'a> IssueProjectApi<'a> {
     }
 
     pub async fn get(&self, fields: Option<FieldsQuery>) -> crate::Result<Project> {
-        self.internal
-            .inner_send_with_serde::<_, (), Project>(
-                self.base().as_str(),
-                Method::GET,
-                fields.as_ref(),
-                None,
-            )
-            .await
+        self.internal.get(self.base().as_str(), fields.as_ref()).await
     }
 
     pub async fn update(
@@ -29,13 +21,6 @@ impl<'a> IssueProjectApi<'a> {
         params: MutationParams,
     ) -> crate::Result<Project> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, Project, Project>(
-                self.base().as_str(),
-                Method::POST,
-                Some(&query),
-                Some(project),
-            )
-            .await
+        self.internal.post(self.base().as_str(), Some(&query), project).await
     }
 }

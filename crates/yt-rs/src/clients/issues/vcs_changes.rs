@@ -1,7 +1,6 @@
-use crate::clients::issues::{ListParams, MutationParams};
+use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, VcsChange, YoutrackClient};
-use reqwest::Method;
 
 pub struct VcsChangesApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -14,14 +13,7 @@ impl<'a> VcsChangesApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<VcsChange>> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, (), Vec<VcsChange>>(
-                self.base().as_str(),
-                Method::GET,
-                Some(&query),
-                None,
-            )
-            .await
+        self.internal.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -30,12 +22,7 @@ impl<'a> VcsChangesApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<VcsChange> {
         self.internal
-            .inner_send_with_serde::<_, (), VcsChange>(
-                format!("{}/{vcs_change_id}", self.base()).as_str(),
-                Method::GET,
-                fields.as_ref(),
-                None,
-            )
+            .get(format!("{}/{vcs_change_id}", self.base()).as_str(), fields.as_ref())
             .await
     }
 
@@ -45,14 +32,7 @@ impl<'a> VcsChangesApi<'a> {
         params: MutationParams,
     ) -> crate::Result<VcsChange> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, VcsChange, VcsChange>(
-                self.base().as_str(),
-                Method::POST,
-                Some(&query),
-                Some(change),
-            )
-            .await
+        self.internal.post(self.base().as_str(), Some(&query), change).await
     }
 
     pub async fn update(
@@ -63,23 +43,11 @@ impl<'a> VcsChangesApi<'a> {
     ) -> crate::Result<VcsChange> {
         let query = params.into_query();
         self.internal
-            .inner_send_with_serde::<_, VcsChange, VcsChange>(
-                format!("{}/{vcs_change_id}", self.base()).as_str(),
-                Method::POST,
-                Some(&query),
-                Some(change),
-            )
+            .post(format!("{}/{vcs_change_id}", self.base()).as_str(), Some(&query), change)
             .await
     }
 
     pub async fn delete(&self, vcs_change_id: &str) -> crate::Result<()> {
-        self.internal
-            .inner_send_with_serde::<(), (), ()>(
-                format!("{}/{vcs_change_id}", self.base()).as_str(),
-                Method::DELETE,
-                None,
-                None,
-            )
-            .await
+        self.internal.delete(format!("{}/{vcs_change_id}", self.base()).as_str()).await
     }
 }

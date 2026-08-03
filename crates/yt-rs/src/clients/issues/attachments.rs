@@ -1,13 +1,7 @@
-use crate::clients::issues::{ListParams, MutationParams};
+use crate::clients::params::{AttachmentUpload, ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, IssueAttachment, YoutrackClient};
-use reqwest::Method;
 use reqwest::multipart::{Form, Part};
-
-pub struct AttachmentUpload {
-    pub file_name: String,
-    pub bytes: Vec<u8>,
-}
 
 pub struct AttachmentsApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -20,14 +14,7 @@ impl<'a> AttachmentsApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<IssueAttachment>> {
         let query = params.into_query();
-        self.internal
-            .inner_send_with_serde::<_, (), Vec<IssueAttachment>>(
-                self.base().as_str(),
-                Method::GET,
-                Some(&query),
-                None,
-            )
-            .await
+        self.internal.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -36,12 +23,7 @@ impl<'a> AttachmentsApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueAttachment> {
         self.internal
-            .inner_send_with_serde::<_, (), IssueAttachment>(
-                format!("{}/{attachment_id}", self.base()).as_str(),
-                Method::GET,
-                fields.as_ref(),
-                None,
-            )
+            .get(format!("{}/{attachment_id}", self.base()).as_str(), fields.as_ref())
             .await
     }
 
@@ -68,23 +50,11 @@ impl<'a> AttachmentsApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueAttachment> {
         self.internal
-            .inner_send_with_serde::<_, IssueAttachment, IssueAttachment>(
-                format!("{}/{attachment_id}", self.base()).as_str(),
-                Method::POST,
-                fields.as_ref(),
-                Some(attachment),
-            )
+            .post(format!("{}/{attachment_id}", self.base()).as_str(), fields.as_ref(), attachment)
             .await
     }
 
     pub async fn delete(&self, attachment_id: &str) -> crate::Result<()> {
-        self.internal
-            .inner_send_with_serde::<(), (), ()>(
-                format!("{}/{attachment_id}", self.base()).as_str(),
-                Method::DELETE,
-                None,
-                None,
-            )
-            .await
+        self.internal.delete(format!("{}/{attachment_id}", self.base()).as_str()).await
     }
 }
