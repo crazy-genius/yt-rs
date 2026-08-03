@@ -5,8 +5,8 @@ use serde_json::json;
 use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 use yt_rs::{
-    Article, AuthorizationFlow, FieldsQuery, ListParams, MutationParams, Project, YoutrackClient,
-    YoutrackError, command_for,
+    ActivityParams, Article, AuthorizationFlow, FieldsQuery, ListParams, MutationParams, Project,
+    WorkItemSearchParams, YoutrackClient, YoutrackError, command_for,
 };
 
 fn client(server: &MockServer) -> YoutrackClient {
@@ -257,4 +257,81 @@ async fn non_youtrack_error_body_keeps_status_and_text() {
         }
         other => panic!("expected UnexpectedStatus, got {other:?}"),
     }
+}
+
+/// The global tag catalogue and the entity-scoped client share a name in prose
+/// but not a path — this pins the catalogue side.
+#[tokio::test]
+async fn global_tags_list_sends_the_name_filter() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/tags"))
+        .and(query_param("query", "release"))
+        .and(query_param("$top", "5"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    client(&server).tags_api().list(Some("release"), ListParams::default().top(5)).await.unwrap();
+}
+
+#[tokio::test]
+async fn agile_sprints_nest_under_their_board() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/agiles/98-1/sprints"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    client(&server).agiles_api().sprints_api("98-1").list(ListParams::default()).await.unwrap();
+}
+
+/// `issueQuery` exists only on the global feed; the builder is shared with the
+/// issue-scoped one, so this pins that it reaches the wire here.
+#[tokio::test]
+async fn global_activities_send_issue_query_and_categories() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/activities"))
+        .and(query_param("issueQuery", "project: DEMO"))
+        .and(query_param("categories", "CommentsCategory"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    client(&server)
+        .activities_api()
+        .list(ActivityParams::default().issue_query("project: DEMO").category("CommentsCategory"))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+async fn work_item_report_repeats_authors_and_spells_date_bounds() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/workItems"))
+        .and(query_param("startDate", "2026-01-01"))
+        .and(query_param("createdStart", "1000"))
+        .and(query_param("createdEnd", "2000"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    client(&server)
+        .work_items_api()
+        .list(
+            WorkItemSearchParams::default()
+                .start_date("2026-01-01")
+                .created_between(1000, 2000)
+                .author("root")
+                .author("jane"),
+        )
+        .await
+        .unwrap();
 }

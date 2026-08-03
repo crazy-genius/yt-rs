@@ -1,6 +1,5 @@
 use crate::YoutrackClient;
-use crate::clients::issues::IssueSearchParams;
-use crate::clients::params::MutationParams;
+use crate::clients::params::{IssueListParams, MutationParams};
 use crate::constants::ENDPOINT_ADMIN_PROJECTS;
 use crate::models::{FieldsQuery, Issue};
 
@@ -13,10 +12,7 @@ impl<'a> ProjectIssuesApi<'a> {
         format!("{}/{}/issues", ENDPOINT_ADMIN_PROJECTS, self.project_id)
     }
 
-    /// The project scopes the result, so `IssueSearchParams::query` has nothing
-    /// to do here and YouTrack ignores it — use `custom_field`, `top`, `skip`
-    /// and `fields`.
-    pub async fn list(&self, params: IssueSearchParams) -> crate::Result<Vec<Issue>> {
+    pub async fn list(&self, params: IssueListParams) -> crate::Result<Vec<Issue>> {
         let query = params.into_query();
         self.internal.get(self.base().as_str(), Some(&query)).await
     }

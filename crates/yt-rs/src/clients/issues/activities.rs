@@ -1,4 +1,4 @@
-use crate::clients::issues::{ActivityPageParams, ActivityParams};
+use crate::clients::params::{ActivityPageParams, ActivityParams};
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{ActivityCursorPage, ActivityItem, FieldsQuery, YoutrackClient};
 

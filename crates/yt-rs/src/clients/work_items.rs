@@ -1,0 +1,25 @@
+use crate::clients::params::WorkItemSearchParams;
+use crate::constants::ENDPOINT_WORK_ITEMS;
+use crate::{FieldsQuery, IssueWorkItem, YoutrackClient};
+
+/// Read-only reporting across every issue. Logging and editing time happens on
+/// the issue itself — `issues_api().time_tracking_api(id)`.
+pub struct WorkItemsApi<'a> {
+    pub(crate) internal: &'a YoutrackClient,
+}
+impl<'a> WorkItemsApi<'a> {
+    pub async fn list(&self, params: WorkItemSearchParams) -> crate::Result<Vec<IssueWorkItem>> {
+        let query = params.into_query();
+        self.internal.get(ENDPOINT_WORK_ITEMS, Some(&query)).await
+    }
+
+    pub async fn get(
+        &self,
+        work_item_id: &str,
+        fields: Option<FieldsQuery>,
+    ) -> crate::Result<IssueWorkItem> {
+        self.internal
+            .get(format!("{ENDPOINT_WORK_ITEMS}/{work_item_id}").as_str(), fields.as_ref())
+            .await
+    }
+}

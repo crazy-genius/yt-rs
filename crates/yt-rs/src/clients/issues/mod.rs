@@ -21,7 +21,7 @@ pub use vcs_changes::*;
 
 use crate::clients::params::{MutationParams, fields_query};
 use crate::constants::{ENDPOINT_ISSUES, ENDPOINT_ISSUES_COUNT};
-use crate::{FieldsQuery, Issue, IssueCountResponse, TagsApi, YoutrackClient};
+use crate::{AttachedTagsApi, FieldsQuery, Issue, IssueCountResponse, YoutrackClient};
 
 pub struct IssuesApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -47,8 +47,11 @@ impl<'a> IssuesApi<'a> {
         CustomFieldsApi { internal: self.internal, issue_id }
     }
 
-    pub fn tags_api(&self, issue_id: &str) -> TagsApi<'a> {
-        TagsApi { internal: self.internal, base: format!("{ENDPOINT_ISSUES}/{issue_id}/tags") }
+    pub fn tags_api(&self, issue_id: &str) -> AttachedTagsApi<'a> {
+        AttachedTagsApi {
+            internal: self.internal,
+            base: format!("{ENDPOINT_ISSUES}/{issue_id}/tags"),
+        }
     }
 
     pub fn time_tracking_api(&self, issue_id: &'a str) -> TimeTrackingApi<'a> {

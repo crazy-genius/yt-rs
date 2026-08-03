@@ -5,7 +5,7 @@ An async Rust client for the [YouTrack REST API](https://www.jetbrains.com/help/
 Models are generated from YouTrack's own OpenAPI description (`docs/openapi.json`), so the
 struct and field names match the documentation you are already reading.
 
-> **Status: 0.0.3, pre-release.** The API surface still moves between versions. Not yet
+> **Status: 0.0.4, pre-release.** The API surface still moves between versions. Not yet
 > published to crates.io.
 
 ## Install
@@ -71,12 +71,26 @@ client.articles_api().attachments_api("42-1")       // /articles/42-1/attachment
 client.projects_api()                               // /admin/projects
 client.projects_api().custom_fields_api("0-5")      // /admin/projects/0-5/customFields
 client.projects_api().time_tracking_api("0-5").work_item_types_api()
+client.agiles_api().sprints_api("98-1")             // /agiles/98-1/sprints
+client.tags_api()                                   // /tags — the catalogue
+client.issues_api().tags_api("2-42")                // tags *on* one issue
 client.commands_api()                               // /commands
+client.activities_api()                             // /activities, /activitiesPage
+client.work_items_api()                             // /workItems
+client.saved_queries_api()                          // /savedQueries
+client.issue_link_types_api()                       // /issueLinkTypes
+client.groups_api()                                 // /groups
+client.search_api()                                 // /search/assist
 ```
 
 Method names are uniform across every resource: `list`, `get`, `create`, `update`,
-`delete`. Where YouTrack's own wording differs the name follows YouTrack — attaching an
-existing tag is `add`/`remove`, not `create`/`delete`.
+`delete`. Where YouTrack's own wording differs the name follows YouTrack — putting an
+existing tag on an issue is `add`/`remove`, not `create`/`delete`.
+
+Two pairs look similar and are not. `tags_api()` on the client is the tag catalogue
+(`TagsApi`: create, rename, delete a tag); `tags_api(id)` on an issue or article attaches
+and detaches existing ones (`AttachedTagsApi`). Likewise `activities_api()` is the
+instance-wide feed, while `issues_api().activities_api(id)` is one issue's history.
 
 ### Field selection
 
@@ -96,14 +110,19 @@ Nested selections (`reporter(login,fullName)`) are passed through verbatim.
 Paging and mutation flags are builders, shared by every resource:
 
 ```rust
-use yt_rs::{ListParams, MutationParams};
+use yt_rs::{IssueListParams, ListParams, MutationParams};
 
 ListParams::default().top(50).skip(100).fields(fields);        // $top, $skip, fields
 MutationParams::default().mute(true).draft_id("42-0").fields(fields);
+IssueListParams::default().custom_field("Priority").top(50);   // issues under a parent
 ```
 
 `mute(true)` maps to `muteUpdateNotifications` — use it for bulk edits so watchers are not
 flooded.
+
+Endpoints with filters of their own get their own builder: `IssueSearchParams` for
+`/issues` (YouTrack query language), `ActivityParams`/`ActivityPageParams` for activity
+feeds, `WorkItemSearchParams` for the `/workItems` report.
 
 ### Unknown types degrade instead of failing
 
@@ -214,25 +233,33 @@ Counts are HTTP operations in `docs/openapi.json`.
   - [x] `users/me`, lookup and list
   - [x] Profiles: general, notifications, time tracking
   - [x] Per-user saved queries and tags
+- [x] **Agile boards** — `/agiles` (10/10)
+  - [x] Board CRUD, with the `template` parameter on create
+  - [x] Sprints per board
+- [x] **Tags** — `/tags` (6/6)
+  - [x] Catalogue CRUD, filtered by name
+  - [x] The issues carrying a tag
+- [x] **Issue link types** — `/issueLinkTypes` (5/5)
+- [x] **Saved queries** — `/savedQueries` (5/5)
+- [x] **Activities, instance-wide** — `/activities`, `/activitiesPage` (3/3)
 - [x] **Commands** — `/commands` (2/2)
   - [x] Apply a command to a set of issues
   - [x] `commands/assist` — parse and autocomplete a command
+- [x] **Groups** — `/groups` (2/2), read-only, as YouTrack defines it
+- [x] **Work items, instance-wide** — `/workItems` (2/2), read-only reporting
+- [x] **Search assist** — `/search/assist` (1/1)
+
+That is **147 of 147** operations outside `/admin`.
 
 ### Not started
 
-- [ ] **Admin: custom field settings** — `/admin/customFieldSettings` (73)
-- [ ] **Admin: global settings** — `/admin/globalSettings` (14)
-- [ ] **Admin: time-tracking settings** — `/admin/timeTrackingSettings` (8)
-- [ ] **Admin: database backup** — `/admin/databaseBackup` (5)
-- [ ] **Admin: telemetry** — `/admin/telemetry` (1)
-- [ ] **Agile boards and sprints** — `/agiles` (10)
-- [ ] **Tags (global)** — `/tags` (6)
-- [ ] **Issue link types** — `/issueLinkTypes` (5)
-- [ ] **Saved queries** — `/savedQueries` (5)
-- [ ] **Activities (global)** — `/activities`, `/activitiesPage` (3)
-- [ ] **Groups** — `/groups` (2)
-- [ ] **Work items (global)** — `/workItems` (2)
-- [ ] **Search assist** — `/search/assist` (1)
+Everything under `/admin` except projects — 101 operations, dominated by one group:
+
+- [ ] **Custom field settings** — `/admin/customFieldSettings` (73)
+- [ ] **Global settings** — `/admin/globalSettings` (14)
+- [ ] **Time-tracking settings** — `/admin/timeTrackingSettings` (8)
+- [ ] **Database backup** — `/admin/databaseBackup` (5)
+- [ ] **Telemetry** — `/admin/telemetry` (1)
 
 ### Beyond the endpoint list
 

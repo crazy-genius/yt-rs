@@ -5,7 +5,7 @@ pub use comments::*;
 
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ARTICLES;
-use crate::{Article, FieldsQuery, TagsApi, YoutrackClient};
+use crate::{Article, AttachedTagsApi, FieldsQuery, YoutrackClient};
 
 pub struct ArticlesApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -19,8 +19,11 @@ impl<'a> ArticlesApi<'a> {
         ArticleAttachmentsApi { internal: self.internal, article_id }
     }
 
-    pub fn tags_api(&self, article_id: &str) -> TagsApi<'a> {
-        TagsApi { internal: self.internal, base: format!("{ENDPOINT_ARTICLES}/{article_id}/tags") }
+    pub fn tags_api(&self, article_id: &str) -> AttachedTagsApi<'a> {
+        AttachedTagsApi {
+            internal: self.internal,
+            base: format!("{ENDPOINT_ARTICLES}/{article_id}/tags"),
+        }
     }
 
     pub fn child_articles_api(&self, article_id: &'a str) -> ChildArticlesApi<'a> {

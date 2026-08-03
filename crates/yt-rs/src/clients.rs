@@ -1,26 +1,40 @@
 use crate::YoutrackError;
+pub use crate::clients::activities::*;
+pub use crate::clients::agiles::*;
 pub use crate::clients::articles::*;
 pub use crate::clients::commands::*;
+pub use crate::clients::groups::*;
+pub use crate::clients::issue_link_types::*;
 pub use crate::clients::issues::*;
 pub use crate::clients::params::*;
 pub use crate::clients::projects::*;
 pub use crate::clients::reactions::*;
+pub use crate::clients::saved_queries::*;
+pub use crate::clients::search::*;
 pub use crate::clients::tags::*;
 pub use crate::clients::users::*;
+pub use crate::clients::work_items::*;
 use crate::constants::REST_API_PREFIX;
 use crate::models::ApiError;
 use reqwest::{Client, Method, RequestBuilder, Response, Url};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
+mod activities;
+mod agiles;
 mod articles;
 mod commands;
+mod groups;
+mod issue_link_types;
 mod issues;
 mod params;
 mod projects;
 mod reactions;
+mod saved_queries;
+mod search;
 mod tags;
 mod users;
+mod work_items;
 
 #[derive(Clone)]
 pub enum AuthorizationFlow {
@@ -183,6 +197,38 @@ impl YoutrackClient {
 
     pub fn articles_api(&self) -> ArticlesApi<'_> {
         ArticlesApi { internal: self }
+    }
+
+    pub fn agiles_api(&self) -> AgilesApi<'_> {
+        AgilesApi { internal: self }
+    }
+
+    pub fn tags_api(&self) -> TagsApi<'_> {
+        TagsApi { internal: self }
+    }
+
+    pub fn groups_api(&self) -> GroupsApi<'_> {
+        GroupsApi { internal: self }
+    }
+
+    pub fn saved_queries_api(&self) -> SavedQueriesApi<'_> {
+        SavedQueriesApi { internal: self }
+    }
+
+    pub fn issue_link_types_api(&self) -> IssueLinkTypesApi<'_> {
+        IssueLinkTypesApi { internal: self }
+    }
+
+    pub fn work_items_api(&self) -> WorkItemsApi<'_> {
+        WorkItemsApi { internal: self }
+    }
+
+    pub fn activities_api(&self) -> ActivitiesApi<'_> {
+        ActivitiesApi { internal: self }
+    }
+
+    pub fn search_api(&self) -> SearchApi<'_> {
+        SearchApi { internal: self }
     }
 }
 
