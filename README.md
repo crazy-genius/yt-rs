@@ -5,7 +5,7 @@ An async Rust client for the [YouTrack REST API](https://www.jetbrains.com/help/
 Models are generated from YouTrack's own OpenAPI description (`docs/openapi.json`), so the
 struct and field names match the documentation you are already reading.
 
-> **Status: 0.0.1, pre-release.** The API surface still moves between versions. Not yet
+> **Status: 0.0.2, pre-release.** The API surface still moves between versions. Not yet
 > published to crates.io.
 
 ## Install
