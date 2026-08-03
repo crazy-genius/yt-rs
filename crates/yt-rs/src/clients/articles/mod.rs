@@ -2,12 +2,10 @@ mod attachments;
 pub use attachments::*;
 mod comments;
 pub use comments::*;
-mod tags;
-pub use tags::*;
 
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ARTICLES;
-use crate::{Article, FieldsQuery, YoutrackClient};
+use crate::{Article, FieldsQuery, TagsApi, YoutrackClient};
 
 pub struct ArticlesApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -21,8 +19,8 @@ impl<'a> ArticlesApi<'a> {
         ArticleAttachmentsApi { internal: self.internal, article_id }
     }
 
-    pub fn tags_api(&self, article_id: &'a str) -> ArticleTagsApi<'a> {
-        ArticleTagsApi { internal: self.internal, article_id }
+    pub fn tags_api(&self, article_id: &str) -> TagsApi<'a> {
+        TagsApi { internal: self.internal, base: format!("{ENDPOINT_ARTICLES}/{article_id}/tags") }
     }
 
     pub fn child_articles_api(&self, article_id: &'a str) -> ChildArticlesApi<'a> {
@@ -156,14 +154,14 @@ mod tests {
             ),
             (api.comments_api("42-1").base(), "https://yt.example.com/api/articles/42-1/comments"),
             (
-                api.comments_api("42-1").reactions_api("4-7").base(),
+                api.comments_api("42-1").reactions_api("4-7").base.clone(),
                 "https://yt.example.com/api/articles/42-1/comments/4-7/reactions",
             ),
             (
                 api.attachments_api("42-1").base(),
                 "https://yt.example.com/api/articles/42-1/attachments",
             ),
-            (api.tags_api("42-1").base(), "https://yt.example.com/api/articles/42-1/tags"),
+            (api.tags_api("42-1").base.clone(), "https://yt.example.com/api/articles/42-1/tags"),
         ] {
             assert_eq!(c.base_uri.join(&path).unwrap().as_str(), expected);
         }

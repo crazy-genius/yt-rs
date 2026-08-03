@@ -5,8 +5,8 @@ use serde_json::json;
 use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 use yt_rs::{
-    Article, AuthorizationFlow, FieldsQuery, ListParams, MutationParams, YoutrackClient,
-    YoutrackError,
+    Article, AuthorizationFlow, FieldsQuery, ListParams, MutationParams, Project, YoutrackClient,
+    YoutrackError, command_for,
 };
 
 fn client(server: &MockServer) -> YoutrackClient {
@@ -93,6 +93,133 @@ async fn delete_accepts_an_empty_body() {
         .await;
 
     client(&server).articles_api().tags_api("42-1").remove("5-1").await.unwrap();
+}
+
+/// `TagsApi` and `ReactionsApi` are shared between issues and articles, so each
+/// parent has to hand them the right base path. The article side of both is
+/// covered by `delete_accepts_an_empty_body` and the reaction test below.
+#[tokio::test]
+async fn shared_tags_client_builds_the_issue_path() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/issues/2-42/tags"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    client(&server).issues_api().tags_api("2-42").list(ListParams::default()).await.unwrap();
+}
+
+#[tokio::test]
+async fn shared_reactions_client_builds_both_parent_paths() {
+    let server = MockServer::start().await;
+    for p in
+        ["/api/issues/2-42/comments/4-7/reactions", "/api/articles/42-1/comments/4-7/reactions"]
+    {
+        Mock::given(method("GET"))
+            .and(path(p))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+
+    let c = client(&server);
+    c.issues_api()
+        .comments_api("2-42")
+        .reactions_api("4-7")
+        .list(ListParams::default())
+        .await
+        .unwrap();
+    c.articles_api()
+        .comments_api("42-1")
+        .reactions_api("4-7")
+        .list(ListParams::default())
+        .await
+        .unwrap();
+}
+
+/// YouTrack spells this path `timetracking`, unlike the camelCase everywhere else.
+#[tokio::test]
+async fn user_time_tracking_profile_path_is_all_lowercase() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/users/1-1/profiles/timetracking"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "$type": "TimeTrackingUserProfile"
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    client(&server).users_api().profiles_api("1-1").time_tracking(None).await.unwrap();
+}
+
+#[tokio::test]
+async fn project_create_passes_the_template_parameter() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/admin/projects"))
+        .and(query_param("template", "kanban"))
+        .and(query_param("fields", "$type,id,summary"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "$type": "Project", "id": "0-5"
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let project = client(&server)
+        .projects_api()
+        .create(&Project::default(), Some("kanban"), Some(fields()))
+        .await
+        .unwrap();
+    assert_eq!(project.id.as_deref(), Some("0-5"));
+}
+
+#[tokio::test]
+async fn nested_project_settings_path_reaches_work_item_types() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/admin/projects/0-5/timeTrackingSettings/workItemTypes"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let types = client(&server)
+        .projects_api()
+        .time_tracking_api("0-5")
+        .work_item_types_api()
+        .list(ListParams::default())
+        .await
+        .unwrap();
+    assert!(types.is_empty());
+}
+
+#[tokio::test]
+async fn command_assist_posts_to_its_own_path() {
+    let server = MockServer::start().await;
+    Mock::given(method("POST"))
+        .and(path("/api/commands/assist"))
+        .and(body_json(json!({
+            "query": "state ",
+            "issues": [{ "idReadable": "DEMO-1" }]
+        })))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+            "$type": "CommandList", "query": "state "
+        })))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let assisted = client(&server)
+        .commands_api()
+        .assist(&command_for("state ", vec!["DEMO-1".into()]), None)
+        .await
+        .unwrap();
+    assert_eq!(assisted.query.as_deref(), Some("state "));
 }
 
 #[tokio::test]

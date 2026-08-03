@@ -2,6 +2,12 @@
 
 use crate::FieldsQuery;
 
+/// Query for an endpoint whose only parameter is `fields`, in the same
+/// `Vec<(name, value)>` shape the params builders produce.
+pub(crate) fn fields_query(fields: Option<FieldsQuery>) -> Vec<(&'static str, String)> {
+    fields.map(|f| vec![("fields", f.into_field_value())]).unwrap_or_default()
+}
+
 #[derive(Default)]
 pub struct ListParams {
     top: Option<i64>,

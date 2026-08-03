@@ -3,8 +3,10 @@ pub use crate::clients::articles::*;
 pub use crate::clients::commands::*;
 pub use crate::clients::issues::*;
 pub use crate::clients::params::*;
-use crate::clients::projects::ProjectsApi;
-use crate::clients::users::UsersApi;
+pub use crate::clients::projects::*;
+pub use crate::clients::reactions::*;
+pub use crate::clients::tags::*;
+pub use crate::clients::users::*;
 use crate::constants::REST_API_PREFIX;
 use crate::models::ApiError;
 use reqwest::{Client, Method, RequestBuilder, Response, Url};
@@ -16,6 +18,8 @@ mod commands;
 mod issues;
 mod params;
 mod projects;
+mod reactions;
+mod tags;
 mod users;
 
 #[derive(Clone)]

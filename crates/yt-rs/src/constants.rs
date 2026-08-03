@@ -7,9 +7,5 @@ pub const ENDPOINT_ISSUES: &str = "issues";
 pub const ENDPOINT_ISSUES_COUNT: &str = "issuesGetter/count";
 
 pub const ENDPOINT_ARTICLES: &str = "articles";
-#[allow(dead_code)]
-pub const ENDPOINT_PROJECTS: &str = "projects";
-#[allow(dead_code)]
-pub const ENDPOINT_EXTENSION: &str = "extensionEndpoints";
 pub const ENDPOINT_COMMANDS: &str = "commands";
 pub const ENDPOINT_ADMIN_PROJECTS: &str = "admin/projects";

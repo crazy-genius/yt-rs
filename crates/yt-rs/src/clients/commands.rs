@@ -1,43 +1,21 @@
-use crate::YoutrackClient;
+use crate::clients::params::MutationParams;
 use crate::constants::ENDPOINT_COMMANDS;
-use serde::{Deserialize, Serialize};
+use crate::{CommandList, FieldsQuery, Issue, YoutrackClient};
 
-/// Запрос POST /api/commands — применение YouTrack command language.
-#[derive(Debug, Serialize)]
-pub struct CommandListRequest {
-    pub query: String,
-    pub issues: Vec<CommandIssue>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub comment: Option<String>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub silent: Option<bool>,
-}
-
-#[derive(Debug, Serialize)]
-pub struct CommandIssue {
-    #[serde(rename = "idReadable")]
-    pub id_readable: String,
-}
-
-impl CommandListRequest {
-    pub fn new(query: impl Into<String>, issue_ids: Vec<String>) -> Self {
-        Self {
-            query: query.into(),
-            issues: issue_ids.into_iter().map(|id| CommandIssue { id_readable: id }).collect(),
-            comment: None,
-            silent: None,
-        }
+/// The usual shape of a command request: apply `query` to issues named by their
+/// readable ids (`DEMO-1`). Set `comment`, `silent` or `run_as` on the result to
+/// reach the rest of the request.
+pub fn command_for(query: impl Into<String>, issue_ids: Vec<String>) -> CommandList {
+    CommandList {
+        query: Some(query.into()),
+        issues: Some(
+            issue_ids
+                .into_iter()
+                .map(|id| Issue { id_readable: Some(id), ..Default::default() })
+                .collect(),
+        ),
+        ..Default::default()
     }
-    pub fn comment(mut self, v: impl Into<String>) -> Self {
-        self.comment = Some(v.into());
-        self
-    }
-}
-
-/// Минимальный ответ /api/commands (полная схема не нужна).
-#[derive(Debug, Deserialize)]
-pub struct CommandListResponse {
-    pub id: Option<String>,
 }
 
 pub struct CommandsApi<'a> {
@@ -45,8 +23,25 @@ pub struct CommandsApi<'a> {
 }
 
 impl<'a> CommandsApi<'a> {
-    pub async fn apply(&self, req: &CommandListRequest) -> crate::Result<CommandListResponse> {
-        self.internal.post::<(), _, _>(ENDPOINT_COMMANDS, None, req).await
+    pub async fn apply(
+        &self,
+        command: &CommandList,
+        params: MutationParams,
+    ) -> crate::Result<CommandList> {
+        let query = params.into_query();
+        self.internal.post(ENDPOINT_COMMANDS, Some(&query), command).await
+    }
+
+    /// Command completion: echoes the request back with `commands` parsed and
+    /// `suggestions` filled in for the `caret` position.
+    pub async fn assist(
+        &self,
+        command: &CommandList,
+        fields: Option<FieldsQuery>,
+    ) -> crate::Result<CommandList> {
+        self.internal
+            .post(format!("{ENDPOINT_COMMANDS}/assist").as_str(), fields.as_ref(), command)
+            .await
     }
 }
 
@@ -55,12 +50,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn command_request_serializes_expected_shape() {
-        let req = CommandListRequest::new("state Fixed", vec!["DEMO-1".into()]).comment("done");
-        let v = serde_json::to_value(&req).unwrap();
+    fn command_for_targets_issues_by_readable_id() {
+        let mut cmd = command_for("state Fixed", vec!["DEMO-1".into(), "DEMO-2".into()]);
+        cmd.comment = Some("done".into());
+
+        let v = serde_json::to_value(&cmd).unwrap();
         assert_eq!(v["query"], "state Fixed");
         assert_eq!(v["issues"][0]["idReadable"], "DEMO-1");
+        assert_eq!(v["issues"][1]["idReadable"], "DEMO-2");
         assert_eq!(v["comment"], "done");
-        assert!(v.get("silent").is_none()); // None пропускается
+        assert!(v.get("silent").is_none(), "unset fields must stay off the wire");
     }
 }

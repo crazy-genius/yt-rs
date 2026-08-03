@@ -8,8 +8,6 @@ mod links;
 pub use links::*;
 mod custom_fields;
 pub use custom_fields::*;
-mod tags;
-pub use tags::*;
 mod work_items;
 pub use work_items::*;
 mod activities;
@@ -21,9 +19,9 @@ pub use sprints::*;
 mod vcs_changes;
 pub use vcs_changes::*;
 
-use crate::clients::params::MutationParams;
+use crate::clients::params::{MutationParams, fields_query};
 use crate::constants::{ENDPOINT_ISSUES, ENDPOINT_ISSUES_COUNT};
-use crate::{FieldsQuery, Issue, IssueCountResponse, YoutrackClient};
+use crate::{FieldsQuery, Issue, IssueCountResponse, TagsApi, YoutrackClient};
 
 pub struct IssuesApi<'a> {
     pub(crate) internal: &'a YoutrackClient,
@@ -49,8 +47,8 @@ impl<'a> IssuesApi<'a> {
         CustomFieldsApi { internal: self.internal, issue_id }
     }
 
-    pub fn tags_api(&self, issue_id: &'a str) -> IssueTagsApi<'a> {
-        IssueTagsApi { internal: self.internal, issue_id }
+    pub fn tags_api(&self, issue_id: &str) -> TagsApi<'a> {
+        TagsApi { internal: self.internal, base: format!("{ENDPOINT_ISSUES}/{issue_id}/tags") }
     }
 
     pub fn time_tracking_api(&self, issue_id: &'a str) -> TimeTrackingApi<'a> {
@@ -98,8 +96,7 @@ impl<'a> IssuesApi<'a> {
         body: &IssueCountResponse,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueCountResponse> {
-        let query: Vec<(&'static str, String)> =
-            fields.map(|f| vec![("fields", f.into_field_value())]).unwrap_or_default();
+        let query = fields_query(fields);
         self.internal.post(ENDPOINT_ISSUES_COUNT, Some(&query), body).await
     }
 

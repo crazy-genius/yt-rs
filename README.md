@@ -62,12 +62,15 @@ sub-resources are reached by passing the parent id:
 
 ```rust
 client.users_api()                                  // /users
+client.users_api().profiles_api("1-1")              // /users/1-1/profiles/*
 client.issues_api()                                 // /issues
 client.issues_api().comments_api("2-42")            // /issues/2-42/comments
 client.issues_api().comments_api("2-42").reactions_api("4-7")
 client.articles_api()                               // /articles
 client.articles_api().attachments_api("42-1")       // /articles/42-1/attachments
 client.projects_api()                               // /admin/projects
+client.projects_api().custom_fields_api("0-5")      // /admin/projects/0-5/customFields
+client.projects_api().time_tracking_api("0-5").work_item_types_api()
 client.commands_api()                               // /commands
 ```
 
@@ -159,16 +162,18 @@ client
 Apply a YouTrack command to several issues at once:
 
 ```rust
-use yt_rs::CommandListRequest;
+use yt_rs::{MutationParams, command_for};
 
-client
-    .commands_api()
-    .apply(
-        &CommandListRequest::new("State Fixed", vec!["DEMO-1".into(), "DEMO-2".into()])
-            .comment("released in 1.4.0"),
-    )
-    .await?;
+let mut cmd = command_for("State Fixed", vec!["DEMO-1".into(), "DEMO-2".into()]);
+cmd.comment = Some("released in 1.4.0".into());
+
+client.commands_api().apply(&cmd, MutationParams::default().mute(true)).await?;
 ```
+
+`command_for` fills in the common fields of the generated `CommandList` model; set
+`comment`, `silent` or `run_as` on it directly for the rest. `commands_api().assist(…)`
+takes the same value and returns it with `commands` parsed and `suggestions` filled — that
+is the endpoint behind YouTrack's own command autocomplete.
 
 ### Runnable examples
 
@@ -200,22 +205,18 @@ Counts are HTTP operations in `docs/openapi.json`.
   - [x] Comments and comment reactions
   - [x] Attachments (multipart upload)
   - [x] Tags
-- [x] **Commands** — `/commands` (1/2)
-  - [x] `POST /commands`
-  - [ ] `POST /commands/assist`
-
-### Partial
-
-- [ ] **Users** — `/users` (1/11)
-  - [x] `users/me`
-  - [ ] User lookup and list
-  - [ ] Profiles: general, notifications, time tracking
-  - [ ] Per-user saved queries and tags
-- [ ] **Projects** — `/admin/projects` (1/22)
-  - [x] `list`
-  - [ ] Project CRUD
-  - [ ] Per-project custom fields
-  - [ ] Per-project issues, articles, time-tracking settings
+- [x] **Projects** — `/admin/projects` (22/22)
+  - [x] CRUD and `list`, with the `template` parameter on create
+  - [x] Per-project custom fields
+  - [x] Per-project issues and articles
+  - [x] Time-tracking settings and work item types
+- [x] **Users** — `/users` (11/11)
+  - [x] `users/me`, lookup and list
+  - [x] Profiles: general, notifications, time tracking
+  - [x] Per-user saved queries and tags
+- [x] **Commands** — `/commands` (2/2)
+  - [x] Apply a command to a set of issues
+  - [x] `commands/assist` — parse and autocomplete a command
 
 ### Not started
 
