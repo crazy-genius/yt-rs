@@ -28,8 +28,20 @@ pub enum YouTrackError {
     #[error("Invalid id in request path {0}")]
     InvalidPath(String),
 
-    #[error("Api error {0}")]
-    Api(models::ApiError),
+    #[error("YouTrack API error {status}: {error}")]
+    Api { status: StatusCode, error: models::ApiError },
+}
+impl YouTrackError {
+    /// HTTP status the server answered with, whichever variant carries it.
+    /// `None` when no response arrived (connection, bad id, bad host) or it
+    /// was a success that failed to decode.
+    pub fn status(&self) -> Option<StatusCode> {
+        match self {
+            Self::Api { status, .. } | Self::UnexpectedStatus { status, .. } => Some(*status),
+            Self::Reqwest(e) => e.status(),
+            _ => None,
+        }
+    }
 }
 
 pub type Result<T> = std::result::Result<T, YouTrackError>;

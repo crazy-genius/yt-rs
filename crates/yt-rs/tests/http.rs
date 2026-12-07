@@ -234,10 +234,39 @@ async fn client_error_with_youtrack_json_becomes_api_error() {
         .await;
 
     let err = client(&server).articles_api().get("nope", None).await.unwrap_err();
+    assert_eq!(err.status(), Some(reqwest::StatusCode::NOT_FOUND));
     match err {
-        YouTrackError::Api(e) => assert_eq!(e.error, "Not Found"),
+        YouTrackError::Api { status, error } => {
+            assert_eq!(status, 404);
+            assert_eq!(error.error, "Not Found");
+        }
         other => panic!("expected Api, got {other:?}"),
     }
+}
+
+/// 400, 403 and 404 must stay distinguishable whether or not the body is
+/// YouTrack JSON, and through the same `status()` call.
+#[tokio::test]
+async fn status_survives_for_every_client_error_shape() {
+    let server = MockServer::start().await;
+    let yt = |e: &str| json!({ "error": e, "error_description": "x" });
+    for (id, resp) in [
+        ("bad", ResponseTemplate::new(400).set_body_json(yt("bad_request"))),
+        ("denied", ResponseTemplate::new(403).set_body_json(yt("Forbidden"))),
+        ("gone", ResponseTemplate::new(404).set_body_json(yt("Not Found"))),
+        ("proxy", ResponseTemplate::new(403).set_body_string("<html>denied</html>")),
+    ] {
+        Mock::given(path(format!("/api/articles/{id}"))).respond_with(resp).mount(&server).await;
+    }
+
+    let c = client(&server);
+    let articles = c.articles_api();
+    for (id, want) in [("bad", 400), ("denied", 403), ("gone", 404), ("proxy", 403)] {
+        let err = articles.get(id, None).await.unwrap_err();
+        assert_eq!(err.status().map(|s| s.as_u16()), Some(want), "id {id}: {err:?}");
+    }
+    let err = articles.get("..", None).await.unwrap_err();
+    assert_eq!(err.status(), None, "no request was sent");
 }
 
 #[tokio::test]

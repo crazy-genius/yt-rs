@@ -180,7 +180,7 @@ impl YouTrackClient {
         if status.is_client_error()
             && let Ok(err) = serde_json::from_slice::<ApiError>(&bytes)
         {
-            return Err(YouTrackError::Api(err));
+            return Err(YouTrackError::Api { status, error: err });
         }
 
         // server errors and client errors whose body is not a youtrack

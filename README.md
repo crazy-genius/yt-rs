@@ -143,11 +143,23 @@ Every call returns `yt_rs::Result<T>` = `Result<T, YouTrackError>`:
 
 | Variant | When |
 | --- | --- |
-| `Api` | 4xx with a YouTrack error body (`error`, `error_description`) |
+| `Api { status, error }` | 4xx with a YouTrack error body (`error`, `error_description`) |
 | `UnexpectedStatus { status, body }` | 5xx, or a 4xx body that isn't YouTrack JSON (proxy HTML) |
 | `Reqwest` | connection, TLS, timeout |
 | `Decode` | response JSON did not match the model |
 | `Uri` | the host string failed to parse |
+| `InvalidPath` | an id was `.`, `..` or empty; nothing was sent |
+
+`err.status()` gives the HTTP status for any variant that has one, so telling a
+403 from a 404 does not depend on the body shape:
+
+```rust
+match client.issues_api().get("DEMO-1", None).await {
+    Err(e) if e.status() == Some(reqwest::StatusCode::NOT_FOUND) => { /* missing */ }
+    Err(e) if e.status() == Some(reqwest::StatusCode::FORBIDDEN) => { /* no access */ }
+    other => { other?; }
+}
+```
 
 ## More examples
 
