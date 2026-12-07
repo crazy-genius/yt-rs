@@ -5,14 +5,14 @@ An async Rust client for the [YouTrack REST API](https://www.jetbrains.com/help/
 Models are generated from YouTrack's own OpenAPI description (`docs/openapi.json`), so the
 struct and field names match the documentation you are already reading.
 
-> **Status: 0.0.4, pre-release.** The API surface still moves between versions. Not yet
-> published to crates.io.
+> **Status: pre-release (0.x).** The API may still change between minor versions — see
+> [CHANGELOG.md](CHANGELOG.md). Not yet published to crates.io.
 
 ## Install
 
 ```toml
 [dependencies]
-yt-rs = { git = "https://github.com/crazy-genius/yt-rs" }
+yt-rs = { git = "https://github.com/crazy-genius/yt-rs", tag = "0.1.0" }
 reqwest = { version = "0.13", features = ["rustls", "json", "multipart"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 ```
