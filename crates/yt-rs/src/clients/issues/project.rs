@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::MutationParams;
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, Project, YoutrackClient};
@@ -8,7 +9,7 @@ pub struct IssueProjectApi<'a> {
 }
 impl<'a> IssueProjectApi<'a> {
     fn base(&self) -> String {
-        format!("{}/{}/project", ENDPOINT_ISSUES, self.issue_id)
+        format!("{}/{}/project", ENDPOINT_ISSUES, esc(self.issue_id))
     }
 
     pub async fn get(&self, fields: Option<FieldsQuery>) -> crate::Result<Project> {

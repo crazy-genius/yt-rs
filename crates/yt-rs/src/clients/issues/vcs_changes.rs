@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, VcsChange, YoutrackClient};
@@ -8,7 +9,7 @@ pub struct VcsChangesApi<'a> {
 }
 impl<'a> VcsChangesApi<'a> {
     fn base(&self) -> String {
-        format!("{}/{}/vcsChanges", ENDPOINT_ISSUES, self.issue_id)
+        format!("{}/{}/vcsChanges", ENDPOINT_ISSUES, esc(self.issue_id))
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<VcsChange>> {
@@ -22,7 +23,11 @@ impl<'a> VcsChangesApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<VcsChange> {
         self.internal
-            .get(format!("{}/{vcs_change_id}", self.base()).as_str(), fields.as_ref())
+            .get(
+                format!("{}/{vcs_change_id}", self.base(), vcs_change_id = esc(vcs_change_id))
+                    .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 
@@ -43,11 +48,21 @@ impl<'a> VcsChangesApi<'a> {
     ) -> crate::Result<VcsChange> {
         let query = params.into_query();
         self.internal
-            .post(format!("{}/{vcs_change_id}", self.base()).as_str(), Some(&query), change)
+            .post(
+                format!("{}/{vcs_change_id}", self.base(), vcs_change_id = esc(vcs_change_id))
+                    .as_str(),
+                Some(&query),
+                change,
+            )
             .await
     }
 
     pub async fn delete(&self, vcs_change_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{vcs_change_id}", self.base()).as_str()).await
+        self.internal
+            .delete(
+                format!("{}/{vcs_change_id}", self.base(), vcs_change_id = esc(vcs_change_id))
+                    .as_str(),
+            )
+            .await
     }
 }

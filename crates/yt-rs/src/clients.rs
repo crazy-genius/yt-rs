@@ -36,6 +36,21 @@ mod tags;
 mod users;
 mod work_items;
 
+/// Percent-encodes an id so it stays a single path segment. Everything but
+/// RFC 3986 unreserved characters is encoded, `%` included, so `%2F` stays literal.
+pub(crate) fn esc(id: &str) -> String {
+    use std::fmt::Write as _;
+    let mut out = String::with_capacity(id.len());
+    for b in id.bytes() {
+        if b.is_ascii_alphanumeric() || b"-._~".contains(&b) {
+            out.push(b as char);
+        } else {
+            let _ = write!(out, "%{b:02X}");
+        }
+    }
+    out
+}
+
 #[derive(Clone)]
 pub enum AuthorizationFlow {
     PermanentBearerToken(String),
@@ -103,7 +118,7 @@ impl YoutrackClient {
         B: Serialize + ?Sized,
         R: DeserializeOwned,
     {
-        let endpoint = self.base_uri.join(path)?;
+        let endpoint = self.endpoint(path)?;
         let mut request_builder = self.http.request(method, endpoint);
 
         if let Some(query) = query {
@@ -126,12 +141,22 @@ impl YoutrackClient {
     where
         R: DeserializeOwned,
     {
-        let endpoint = self.base_uri.join(path)?;
+        let endpoint = self.endpoint(path)?;
         let request_builder =
             self.http.request(Method::POST, endpoint).query(query).multipart(form);
 
         let response = self.inner_send_authorized(request_builder).await?;
         self.decode_response(response).await
+    }
+
+    /// Ids are already escaped by [`esc`], so they cannot add `/`, `?` or `#`.
+    /// `Url::join` still resolves `.`/`..` (also as `%2e`), and an empty id
+    /// would hit the parent collection, so those segments are refused here.
+    fn endpoint(&self, path: &str) -> crate::Result<Url> {
+        if path.split('/').any(|s| s.is_empty() || s == "." || s == "..") {
+            return Err(YoutrackError::InvalidPath(path.to_owned()));
+        }
+        Ok(self.base_uri.join(path)?)
     }
 
     async fn decode_response<R>(&self, response: Response) -> crate::Result<R>
@@ -255,6 +280,24 @@ mod tests {
         ] {
             assert_eq!(client(host).base_uri.as_str(), expected, "host: {host}");
         }
+    }
+
+    #[test]
+    fn esc_keeps_ids_in_one_segment() {
+        assert_eq!(esc("DEMO-1"), "DEMO-1");
+        assert_eq!(esc("../admin/projects/0-5"), "..%2Fadmin%2Fprojects%2F0-5");
+        assert_eq!(esc("a?b#c%2e d"), "a%3Fb%23c%252e%20d");
+    }
+
+    #[test]
+    fn endpoint_refuses_dot_and_empty_segments() {
+        let c = client("https://yt.example.com");
+        for id in ["..", ".", ""] {
+            let path = format!("issues/{}", esc(id));
+            assert!(matches!(c.endpoint(&path), Err(YoutrackError::InvalidPath(_))), "id {id:?}");
+        }
+        let ok = c.endpoint(&format!("issues/{}", esc("../admin/projects/0-5"))).unwrap();
+        assert_eq!(ok.as_str(), "https://yt.example.com/api/issues/..%2Fadmin%2Fprojects%2F0-5");
     }
 
     #[test]

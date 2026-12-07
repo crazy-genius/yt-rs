@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::{IssueListParams, ListParams};
 use crate::constants::ENDPOINT_TAGS;
 use crate::{FieldsQuery, Issue, Tag, YoutrackClient};
@@ -19,7 +20,12 @@ impl<'a> TagsApi<'a> {
     }
 
     pub async fn get(&self, tag_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Tag> {
-        self.internal.get(format!("{ENDPOINT_TAGS}/{tag_id}").as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{ENDPOINT_TAGS}/{tag_id}", tag_id = esc(tag_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     pub async fn create(&self, tag: &Tag, fields: Option<FieldsQuery>) -> crate::Result<Tag> {
@@ -32,16 +38,29 @@ impl<'a> TagsApi<'a> {
         tag: &Tag,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Tag> {
-        self.internal.post(format!("{ENDPOINT_TAGS}/{tag_id}").as_str(), fields.as_ref(), tag).await
+        self.internal
+            .post(
+                format!("{ENDPOINT_TAGS}/{tag_id}", tag_id = esc(tag_id)).as_str(),
+                fields.as_ref(),
+                tag,
+            )
+            .await
     }
 
     pub async fn delete(&self, tag_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{ENDPOINT_TAGS}/{tag_id}").as_str()).await
+        self.internal
+            .delete(format!("{ENDPOINT_TAGS}/{tag_id}", tag_id = esc(tag_id)).as_str())
+            .await
     }
 
     pub async fn issues(&self, tag_id: &str, params: IssueListParams) -> crate::Result<Vec<Issue>> {
         let query = params.into_query();
-        self.internal.get(format!("{ENDPOINT_TAGS}/{tag_id}/issues").as_str(), Some(&query)).await
+        self.internal
+            .get(
+                format!("{ENDPOINT_TAGS}/{tag_id}/issues", tag_id = esc(tag_id)).as_str(),
+                Some(&query),
+            )
+            .await
     }
 }
 
@@ -59,7 +78,9 @@ impl<'a> AttachedTagsApi<'a> {
     }
 
     pub async fn get(&self, tag_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Tag> {
-        self.internal.get(format!("{}/{tag_id}", self.base).as_str(), fields.as_ref()).await
+        self.internal
+            .get(format!("{}/{tag_id}", self.base, tag_id = esc(tag_id)).as_str(), fields.as_ref())
+            .await
     }
 
     /// Attaches an existing tag. To create one, use [`TagsApi::create`].
@@ -69,6 +90,6 @@ impl<'a> AttachedTagsApi<'a> {
 
     /// Detaches the tag from this entity; the tag itself is kept.
     pub async fn remove(&self, tag_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{tag_id}", self.base).as_str()).await
+        self.internal.delete(format!("{}/{tag_id}", self.base, tag_id = esc(tag_id)).as_str()).await
     }
 }

@@ -1,5 +1,4 @@
-mod params;
-pub use params::*;
+use crate::clients::esc;
 mod comments;
 pub use comments::*;
 mod attachments;
@@ -19,7 +18,7 @@ pub use sprints::*;
 mod vcs_changes;
 pub use vcs_changes::*;
 
-use crate::clients::params::{MutationParams, fields_query};
+use crate::clients::params::{IssueSearchParams, MutationParams, fields_query};
 use crate::constants::{ENDPOINT_ISSUES, ENDPOINT_ISSUES_COUNT};
 use crate::{AttachedTagsApi, FieldsQuery, Issue, IssueCountResponse, YoutrackClient};
 
@@ -50,7 +49,7 @@ impl<'a> IssuesApi<'a> {
     pub fn tags_api(&self, issue_id: &str) -> AttachedTagsApi<'a> {
         AttachedTagsApi {
             internal: self.internal,
-            base: format!("{ENDPOINT_ISSUES}/{issue_id}/tags"),
+            base: format!("{ENDPOINT_ISSUES}/{issue_id}/tags", issue_id = esc(issue_id)),
         }
     }
 
@@ -69,7 +68,12 @@ impl<'a> IssuesApi<'a> {
     }
 
     pub async fn get(&self, issue_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Issue> {
-        self.internal.get(format!("{}/{issue_id}", ENDPOINT_ISSUES).as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{}/{issue_id}", ENDPOINT_ISSUES, issue_id = esc(issue_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     pub async fn list(&self, params: IssueSearchParams) -> crate::Result<Vec<Issue>> {
@@ -90,7 +94,11 @@ impl<'a> IssuesApi<'a> {
     ) -> crate::Result<Issue> {
         let query = params.into_query();
         self.internal
-            .post(format!("{}/{issue_id}", ENDPOINT_ISSUES).as_str(), Some(&query), issue)
+            .post(
+                format!("{}/{issue_id}", ENDPOINT_ISSUES, issue_id = esc(issue_id)).as_str(),
+                Some(&query),
+                issue,
+            )
             .await
     }
 
@@ -104,6 +112,8 @@ impl<'a> IssuesApi<'a> {
     }
 
     pub async fn delete(&self, issue_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{issue_id}", ENDPOINT_ISSUES).as_str()).await
+        self.internal
+            .delete(format!("{}/{issue_id}", ENDPOINT_ISSUES, issue_id = esc(issue_id)).as_str())
+            .await
     }
 }

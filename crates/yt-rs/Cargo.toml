@@ -4,27 +4,15 @@ version.workspace = true
 edition.workspace = true
 authors.workspace = true
 
-[features]
-default = []
-examples = [
-    "tokio",
-    "tokio/rt",
-    "tokio/rt-multi-thread",
-    "tokio/macros"
-]
-
 [[example]]
 name = "readme"
 path = "examples/readme.rs"
-required-features = ["examples"]
 [[example]]
 name = "read-issue"
 path = "examples/read-issue.rs"
-required-features = ["examples"]
 [[example]]
 name = "list-issues"
 path = "examples/list-issues.rs"
-required-features = ["examples"]
 
 [dependencies]
 # serde
@@ -37,9 +25,6 @@ url = { workspace = true, features = ["serde"] }
 
 # error handling
 thiserror = { workspace = true, features = ["default"] }
-
-# tokio runtime for examples
-tokio = { workspace = true, optional = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros"] }

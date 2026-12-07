@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_ISSUE_LINK_TYPES;
 use crate::{FieldsQuery, IssueLinkType, YoutrackClient};
@@ -19,7 +20,14 @@ impl<'a> IssueLinkTypesApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueLinkType> {
         self.internal
-            .get(format!("{ENDPOINT_ISSUE_LINK_TYPES}/{link_type_id}").as_str(), fields.as_ref())
+            .get(
+                format!(
+                    "{ENDPOINT_ISSUE_LINK_TYPES}/{link_type_id}",
+                    link_type_id = esc(link_type_id)
+                )
+                .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 
@@ -39,7 +47,11 @@ impl<'a> IssueLinkTypesApi<'a> {
     ) -> crate::Result<IssueLinkType> {
         self.internal
             .post(
-                format!("{ENDPOINT_ISSUE_LINK_TYPES}/{link_type_id}").as_str(),
+                format!(
+                    "{ENDPOINT_ISSUE_LINK_TYPES}/{link_type_id}",
+                    link_type_id = esc(link_type_id)
+                )
+                .as_str(),
                 fields.as_ref(),
                 link_type,
             )
@@ -47,6 +59,14 @@ impl<'a> IssueLinkTypesApi<'a> {
     }
 
     pub async fn delete(&self, link_type_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{ENDPOINT_ISSUE_LINK_TYPES}/{link_type_id}").as_str()).await
+        self.internal
+            .delete(
+                format!(
+                    "{ENDPOINT_ISSUE_LINK_TYPES}/{link_type_id}",
+                    link_type_id = esc(link_type_id)
+                )
+                .as_str(),
+            )
+            .await
     }
 }

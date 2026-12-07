@@ -1,4 +1,5 @@
 use crate::YoutrackClient;
+use crate::clients::esc;
 use crate::clients::params::{IssueListParams, MutationParams};
 use crate::constants::ENDPOINT_ADMIN_PROJECTS;
 use crate::models::{FieldsQuery, Issue};
@@ -9,7 +10,7 @@ pub struct ProjectIssuesApi<'a> {
 }
 impl<'a> ProjectIssuesApi<'a> {
     pub(super) fn base(&self) -> String {
-        format!("{}/{}/issues", ENDPOINT_ADMIN_PROJECTS, self.project_id)
+        format!("{}/{}/issues", ENDPOINT_ADMIN_PROJECTS, esc(self.project_id))
     }
 
     pub async fn list(&self, params: IssueListParams) -> crate::Result<Vec<Issue>> {
@@ -18,7 +19,12 @@ impl<'a> ProjectIssuesApi<'a> {
     }
 
     pub async fn get(&self, issue_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Issue> {
-        self.internal.get(format!("{}/{issue_id}", self.base()).as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{}/{issue_id}", self.base(), issue_id = esc(issue_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     pub async fn create(&self, issue: &Issue, params: MutationParams) -> crate::Result<Issue> {
@@ -34,11 +40,17 @@ impl<'a> ProjectIssuesApi<'a> {
     ) -> crate::Result<Issue> {
         let query = params.into_query();
         self.internal
-            .post(format!("{}/{issue_id}", self.base()).as_str(), Some(&query), issue)
+            .post(
+                format!("{}/{issue_id}", self.base(), issue_id = esc(issue_id)).as_str(),
+                Some(&query),
+                issue,
+            )
             .await
     }
 
     pub async fn delete(&self, issue_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{issue_id}", self.base()).as_str()).await
+        self.internal
+            .delete(format!("{}/{issue_id}", self.base(), issue_id = esc(issue_id)).as_str())
+            .await
     }
 }

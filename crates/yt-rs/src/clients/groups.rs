@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_GROUPS;
 use crate::{FieldsQuery, UserGroup, YoutrackClient};
@@ -17,6 +18,11 @@ impl<'a> GroupsApi<'a> {
         group_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<UserGroup> {
-        self.internal.get(format!("{ENDPOINT_GROUPS}/{group_id}").as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{ENDPOINT_GROUPS}/{group_id}", group_id = esc(group_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 }

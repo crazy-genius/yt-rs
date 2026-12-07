@@ -1,4 +1,5 @@
 use crate::YoutrackClient;
+use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_ADMIN_PROJECTS;
 use crate::models::{FieldsQuery, ProjectTimeTrackingSettings, WorkItemType};
@@ -9,7 +10,7 @@ pub struct ProjectTimeTrackingApi<'a> {
 }
 impl<'a> ProjectTimeTrackingApi<'a> {
     pub(super) fn base(&self) -> String {
-        format!("{}/{}/timeTrackingSettings", ENDPOINT_ADMIN_PROJECTS, self.project_id)
+        format!("{}/{}/timeTrackingSettings", ENDPOINT_ADMIN_PROJECTS, esc(self.project_id))
     }
 
     pub fn work_item_types_api(&self) -> ProjectWorkItemTypesApi<'a> {
@@ -40,7 +41,8 @@ impl<'a> ProjectWorkItemTypesApi<'a> {
     pub(super) fn base(&self) -> String {
         format!(
             "{}/{}/timeTrackingSettings/workItemTypes",
-            ENDPOINT_ADMIN_PROJECTS, self.project_id
+            ENDPOINT_ADMIN_PROJECTS,
+            esc(self.project_id)
         )
     }
 
@@ -55,7 +57,15 @@ impl<'a> ProjectWorkItemTypesApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<WorkItemType> {
         self.internal
-            .get(format!("{}/{work_item_type_id}", self.base()).as_str(), fields.as_ref())
+            .get(
+                format!(
+                    "{}/{work_item_type_id}",
+                    self.base(),
+                    work_item_type_id = esc(work_item_type_id)
+                )
+                .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 
@@ -69,6 +79,15 @@ impl<'a> ProjectWorkItemTypesApi<'a> {
     }
 
     pub async fn remove(&self, work_item_type_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{work_item_type_id}", self.base()).as_str()).await
+        self.internal
+            .delete(
+                format!(
+                    "{}/{work_item_type_id}",
+                    self.base(),
+                    work_item_type_id = esc(work_item_type_id)
+                )
+                .as_str(),
+            )
+            .await
     }
 }

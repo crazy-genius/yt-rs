@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::{ActivityPageParams, ActivityParams};
 use crate::constants::{ENDPOINT_ACTIVITIES, ENDPOINT_ACTIVITIES_PAGE};
 use crate::{ActivityCursorPage, ActivityItem, FieldsQuery, YoutrackClient};
@@ -19,7 +20,11 @@ impl<'a> ActivitiesApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ActivityItem> {
         self.internal
-            .get(format!("{ENDPOINT_ACTIVITIES}/{activity_id}").as_str(), fields.as_ref())
+            .get(
+                format!("{ENDPOINT_ACTIVITIES}/{activity_id}", activity_id = esc(activity_id))
+                    .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 

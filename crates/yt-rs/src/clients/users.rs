@@ -1,4 +1,5 @@
 use super::YoutrackClient;
+use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_USERS;
 use crate::models::{
@@ -28,7 +29,12 @@ impl<'a> UsersApi<'a> {
     }
 
     pub async fn get(&self, user_id: &str, fields: Option<FieldsQuery>) -> crate::Result<User> {
-        self.internal.get(format!("{ENDPOINT_USERS}/{user_id}").as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{ENDPOINT_USERS}/{user_id}", user_id = esc(user_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     pub async fn saved_queries(
@@ -38,13 +44,21 @@ impl<'a> UsersApi<'a> {
     ) -> crate::Result<Vec<SavedQuery>> {
         let query = params.into_query();
         self.internal
-            .get(format!("{ENDPOINT_USERS}/{user_id}/savedQueries").as_str(), Some(&query))
+            .get(
+                format!("{ENDPOINT_USERS}/{user_id}/savedQueries", user_id = esc(user_id)).as_str(),
+                Some(&query),
+            )
             .await
     }
 
     pub async fn tags(&self, user_id: &str, params: ListParams) -> crate::Result<Vec<Tag>> {
         let query = params.into_query();
-        self.internal.get(format!("{ENDPOINT_USERS}/{user_id}/tags").as_str(), Some(&query)).await
+        self.internal
+            .get(
+                format!("{ENDPOINT_USERS}/{user_id}/tags", user_id = esc(user_id)).as_str(),
+                Some(&query),
+            )
+            .await
     }
 }
 
@@ -56,7 +70,7 @@ impl<'a> UserProfilesApi<'a> {
     /// `kind` is the path segment: `general`, `notifications` or `timetracking`
     /// — note YouTrack spells the last one all lowercase.
     fn path(&self, kind: &str) -> String {
-        format!("{}/{}/profiles/{kind}", ENDPOINT_USERS, self.user_id)
+        format!("{}/{}/profiles/{kind}", ENDPOINT_USERS, esc(self.user_id))
     }
 
     async fn read<T: DeserializeOwned>(

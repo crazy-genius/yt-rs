@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::WorkItemSearchParams;
 use crate::constants::ENDPOINT_WORK_ITEMS;
 use crate::{FieldsQuery, IssueWorkItem, YoutrackClient};
@@ -19,7 +20,11 @@ impl<'a> WorkItemsApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueWorkItem> {
         self.internal
-            .get(format!("{ENDPOINT_WORK_ITEMS}/{work_item_id}").as_str(), fields.as_ref())
+            .get(
+                format!("{ENDPOINT_WORK_ITEMS}/{work_item_id}", work_item_id = esc(work_item_id))
+                    .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 }

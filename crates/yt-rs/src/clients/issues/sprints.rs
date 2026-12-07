@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{Sprint, YoutrackClient};
@@ -10,7 +11,10 @@ impl<'a> IssueSprintsApi<'a> {
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<Sprint>> {
         let query = params.into_query();
         self.internal
-            .get(format!("{}/{}/sprints", ENDPOINT_ISSUES, self.issue_id).as_str(), Some(&query))
+            .get(
+                format!("{}/{}/sprints", ENDPOINT_ISSUES, esc(self.issue_id)).as_str(),
+                Some(&query),
+            )
             .await
     }
 }

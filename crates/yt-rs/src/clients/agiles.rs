@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::{ListParams, MutationParams, fields_query};
 use crate::constants::ENDPOINT_AGILES;
 use crate::{Agile, FieldsQuery, Sprint, YoutrackClient};
@@ -9,7 +10,7 @@ impl<'a> AgilesApi<'a> {
     pub fn sprints_api(&self, agile_id: &str) -> AgileSprintsApi<'a> {
         AgileSprintsApi {
             internal: self.internal,
-            base: format!("{ENDPOINT_AGILES}/{agile_id}/sprints"),
+            base: format!("{ENDPOINT_AGILES}/{agile_id}/sprints", agile_id = esc(agile_id)),
         }
     }
 
@@ -34,7 +35,12 @@ impl<'a> AgilesApi<'a> {
     }
 
     pub async fn get(&self, agile_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Agile> {
-        self.internal.get(format!("{ENDPOINT_AGILES}/{agile_id}").as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{ENDPOINT_AGILES}/{agile_id}", agile_id = esc(agile_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     pub async fn update(
@@ -44,12 +50,18 @@ impl<'a> AgilesApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Agile> {
         self.internal
-            .post(format!("{ENDPOINT_AGILES}/{agile_id}").as_str(), fields.as_ref(), agile)
+            .post(
+                format!("{ENDPOINT_AGILES}/{agile_id}", agile_id = esc(agile_id)).as_str(),
+                fields.as_ref(),
+                agile,
+            )
             .await
     }
 
     pub async fn delete(&self, agile_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{ENDPOINT_AGILES}/{agile_id}").as_str()).await
+        self.internal
+            .delete(format!("{ENDPOINT_AGILES}/{agile_id}", agile_id = esc(agile_id)).as_str())
+            .await
     }
 }
 
@@ -64,7 +76,12 @@ impl<'a> AgileSprintsApi<'a> {
     }
 
     pub async fn get(&self, sprint_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Sprint> {
-        self.internal.get(format!("{}/{sprint_id}", self.base).as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{}/{sprint_id}", self.base, sprint_id = esc(sprint_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     pub async fn create(&self, sprint: &Sprint, params: MutationParams) -> crate::Result<Sprint> {
@@ -79,11 +96,17 @@ impl<'a> AgileSprintsApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Sprint> {
         self.internal
-            .post(format!("{}/{sprint_id}", self.base).as_str(), fields.as_ref(), sprint)
+            .post(
+                format!("{}/{sprint_id}", self.base, sprint_id = esc(sprint_id)).as_str(),
+                fields.as_ref(),
+                sprint,
+            )
             .await
     }
 
     pub async fn delete(&self, sprint_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{sprint_id}", self.base).as_str()).await
+        self.internal
+            .delete(format!("{}/{sprint_id}", self.base, sprint_id = esc(sprint_id)).as_str())
+            .await
     }
 }

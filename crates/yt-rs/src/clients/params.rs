@@ -5,7 +5,7 @@ use crate::FieldsQuery;
 /// Query for an endpoint whose only parameter is `fields`, in the same
 /// `Vec<(name, value)>` shape the params builders produce.
 pub(crate) fn fields_query(fields: Option<FieldsQuery>) -> Vec<(&'static str, String)> {
-    fields.map(|f| vec![("fields", f.into_field_value())]).unwrap_or_default()
+    fields.map(|f| vec![("fields", f.to_field_value())]).unwrap_or_default()
 }
 
 #[derive(Default)]
@@ -36,7 +36,7 @@ impl ListParams {
             q.push(("$skip", s.to_string()));
         }
         if let Some(f) = self.fields {
-            q.push(("fields", f.into_field_value()));
+            q.push(("fields", f.to_field_value()));
         }
         q
     }
@@ -70,7 +70,7 @@ impl MutationParams {
             q.push(("draftId", d));
         }
         if let Some(f) = self.fields {
-            q.push(("fields", f.into_field_value()));
+            q.push(("fields", f.to_field_value()));
         }
         q
     }
@@ -90,9 +90,7 @@ pub struct ActivityParams {
     start: Option<i64>,
     end: Option<i64>,
     author: Option<String>,
-    top: Option<i64>,
-    skip: Option<i64>,
-    fields: Option<FieldsQuery>,
+    page: ListParams,
 }
 impl ActivityParams {
     pub fn category(mut self, v: impl Into<String>) -> Self {
@@ -123,15 +121,15 @@ impl ActivityParams {
         self
     }
     pub fn top(mut self, v: i64) -> Self {
-        self.top = Some(v);
+        self.page = self.page.top(v);
         self
     }
     pub fn skip(mut self, v: i64) -> Self {
-        self.skip = Some(v);
+        self.page = self.page.skip(v);
         self
     }
     pub fn fields(mut self, v: FieldsQuery) -> Self {
-        self.fields = Some(v);
+        self.page = self.page.fields(v);
         self
     }
     pub(crate) fn into_query(self) -> Vec<(&'static str, String)> {
@@ -154,15 +152,7 @@ impl ActivityParams {
         if let Some(a) = self.author {
             q.push(("author", a));
         }
-        if let Some(t) = self.top {
-            q.push(("$top", t.to_string()));
-        }
-        if let Some(s) = self.skip {
-            q.push(("$skip", s.to_string()));
-        }
-        if let Some(f) = self.fields {
-            q.push(("fields", f.into_field_value()));
-        }
+        q.extend(self.page.into_query());
         q
     }
 }
@@ -246,8 +236,48 @@ impl ActivityPageParams {
             q.push(("activityId", a));
         }
         if let Some(f) = self.fields {
-            q.push(("fields", f.into_field_value()));
+            q.push(("fields", f.to_field_value()));
         }
+        q
+    }
+}
+
+#[derive(Default)]
+pub struct IssueSearchParams {
+    query: Option<String>,
+    custom_fields: Vec<String>,
+    page: ListParams,
+}
+impl IssueSearchParams {
+    pub fn query(mut self, v: impl Into<String>) -> Self {
+        self.query = Some(v.into());
+        self
+    }
+    pub fn custom_field(mut self, v: impl Into<String>) -> Self {
+        self.custom_fields.push(v.into());
+        self
+    }
+    pub fn top(mut self, v: i64) -> Self {
+        self.page = self.page.top(v);
+        self
+    }
+    pub fn skip(mut self, v: i64) -> Self {
+        self.page = self.page.skip(v);
+        self
+    }
+    pub fn fields(mut self, v: FieldsQuery) -> Self {
+        self.page = self.page.fields(v);
+        self
+    }
+    pub(crate) fn into_query(self) -> Vec<(&'static str, String)> {
+        let mut q = Vec::new();
+        if let Some(v) = self.query {
+            q.push(("query", v));
+        }
+        for cf in self.custom_fields {
+            q.push(("customFields", cf));
+        }
+        q.extend(self.page.into_query());
         q
     }
 }
@@ -258,9 +288,7 @@ impl ActivityPageParams {
 #[derive(Default)]
 pub struct IssueListParams {
     custom_fields: Vec<String>,
-    top: Option<i64>,
-    skip: Option<i64>,
-    fields: Option<FieldsQuery>,
+    page: ListParams,
 }
 impl IssueListParams {
     pub fn custom_field(mut self, v: impl Into<String>) -> Self {
@@ -268,15 +296,15 @@ impl IssueListParams {
         self
     }
     pub fn top(mut self, v: i64) -> Self {
-        self.top = Some(v);
+        self.page = self.page.top(v);
         self
     }
     pub fn skip(mut self, v: i64) -> Self {
-        self.skip = Some(v);
+        self.page = self.page.skip(v);
         self
     }
     pub fn fields(mut self, v: FieldsQuery) -> Self {
-        self.fields = Some(v);
+        self.page = self.page.fields(v);
         self
     }
     pub(crate) fn into_query(self) -> Vec<(&'static str, String)> {
@@ -284,15 +312,7 @@ impl IssueListParams {
         for cf in self.custom_fields {
             q.push(("customFields", cf));
         }
-        if let Some(t) = self.top {
-            q.push(("$top", t.to_string()));
-        }
-        if let Some(s) = self.skip {
-            q.push(("$skip", s.to_string()));
-        }
-        if let Some(f) = self.fields {
-            q.push(("fields", f.into_field_value()));
-        }
+        q.extend(self.page.into_query());
         q
     }
 }
@@ -312,9 +332,7 @@ pub struct WorkItemSearchParams {
     updated_end: Option<i64>,
     authors: Vec<String>,
     creators: Vec<String>,
-    top: Option<i64>,
-    skip: Option<i64>,
-    fields: Option<FieldsQuery>,
+    page: ListParams,
 }
 impl WorkItemSearchParams {
     pub fn query(mut self, v: impl Into<String>) -> Self {
@@ -360,15 +378,15 @@ impl WorkItemSearchParams {
         self
     }
     pub fn top(mut self, v: i64) -> Self {
-        self.top = Some(v);
+        self.page = self.page.top(v);
         self
     }
     pub fn skip(mut self, v: i64) -> Self {
-        self.skip = Some(v);
+        self.page = self.page.skip(v);
         self
     }
     pub fn fields(mut self, v: FieldsQuery) -> Self {
-        self.fields = Some(v);
+        self.page = self.page.fields(v);
         self
     }
     pub(crate) fn into_query(self) -> Vec<(&'static str, String)> {
@@ -400,15 +418,7 @@ impl WorkItemSearchParams {
         for c in self.creators {
             q.push(("creator", c));
         }
-        if let Some(t) = self.top {
-            q.push(("$top", t.to_string()));
-        }
-        if let Some(s) = self.skip {
-            q.push(("$skip", s.to_string()));
-        }
-        if let Some(f) = self.fields {
-            q.push(("fields", f.into_field_value()));
-        }
+        q.extend(self.page.into_query());
         q
     }
 }
@@ -479,5 +489,43 @@ mod tests {
     fn activity_page_params_emits_cursor() {
         let q = ActivityPageParams::default().cursor("abc").activity_id("2-3").into_query();
         assert_eq!(q, vec![("cursor", "abc".to_string()), ("activityId", "2-3".to_string()),]);
+    }
+
+    #[test]
+    fn search_params_repeats_custom_fields() {
+        let q = IssueSearchParams::default()
+            .query("state: Open")
+            .custom_field("Priority")
+            .custom_field("Type")
+            .top(50)
+            .into_query();
+        assert_eq!(
+            q,
+            vec![
+                ("query", "state: Open".to_string()),
+                ("customFields", "Priority".to_string()),
+                ("customFields", "Type".to_string()),
+                ("$top", "50".to_string()),
+            ]
+        );
+    }
+
+    #[test]
+    fn search_params_full_call_shape() {
+        let q = IssueSearchParams::default()
+            .query("for: me #Unresolved")
+            .top(20)
+            .skip(40)
+            .fields(FieldsQuery::from(vec!["id".to_string(), "summary".into()]))
+            .into_query();
+        assert_eq!(
+            q,
+            vec![
+                ("query", "for: me #Unresolved".to_string()),
+                ("$top", "20".to_string()),
+                ("$skip", "40".to_string()),
+                ("fields", "$type,id,summary".to_string()),
+            ]
+        );
     }
 }

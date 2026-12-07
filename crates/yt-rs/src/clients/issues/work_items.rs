@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, IssueTimeTracker, IssueWorkItem, YoutrackClient};
@@ -8,7 +9,7 @@ pub struct TimeTrackingApi<'a> {
 }
 impl<'a> TimeTrackingApi<'a> {
     fn base(&self) -> String {
-        format!("{}/{}/timeTracking", ENDPOINT_ISSUES, self.issue_id)
+        format!("{}/{}/timeTracking", ENDPOINT_ISSUES, esc(self.issue_id))
     }
     fn work_items_base(&self) -> String {
         format!("{}/workItems", self.base())
@@ -29,7 +30,15 @@ impl<'a> TimeTrackingApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueWorkItem> {
         self.internal
-            .get(format!("{}/{work_item_id}", self.work_items_base()).as_str(), fields.as_ref())
+            .get(
+                format!(
+                    "{}/{work_item_id}",
+                    self.work_items_base(),
+                    work_item_id = esc(work_item_id)
+                )
+                .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 
@@ -50,11 +59,29 @@ impl<'a> TimeTrackingApi<'a> {
     ) -> crate::Result<IssueWorkItem> {
         let query = params.into_query();
         self.internal
-            .post(format!("{}/{work_item_id}", self.work_items_base()).as_str(), Some(&query), item)
+            .post(
+                format!(
+                    "{}/{work_item_id}",
+                    self.work_items_base(),
+                    work_item_id = esc(work_item_id)
+                )
+                .as_str(),
+                Some(&query),
+                item,
+            )
             .await
     }
 
     pub async fn delete_work_item(&self, work_item_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{work_item_id}", self.work_items_base()).as_str()).await
+        self.internal
+            .delete(
+                format!(
+                    "{}/{work_item_id}",
+                    self.work_items_base(),
+                    work_item_id = esc(work_item_id)
+                )
+                .as_str(),
+            )
+            .await
     }
 }

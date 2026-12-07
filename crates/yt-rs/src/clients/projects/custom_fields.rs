@@ -1,4 +1,5 @@
 use crate::YoutrackClient;
+use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_ADMIN_PROJECTS;
 use crate::models::{FieldsQuery, ProjectCustomField};
@@ -9,7 +10,7 @@ pub struct ProjectCustomFieldsApi<'a> {
 }
 impl<'a> ProjectCustomFieldsApi<'a> {
     pub(super) fn base(&self) -> String {
-        format!("{}/{}/customFields", ENDPOINT_ADMIN_PROJECTS, self.project_id)
+        format!("{}/{}/customFields", ENDPOINT_ADMIN_PROJECTS, esc(self.project_id))
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<ProjectCustomField>> {
@@ -22,7 +23,12 @@ impl<'a> ProjectCustomFieldsApi<'a> {
         field_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ProjectCustomField> {
-        self.internal.get(format!("{}/{field_id}", self.base()).as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{}/{field_id}", self.base(), field_id = esc(field_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     /// Attaches an existing custom field to the project.
@@ -41,12 +47,18 @@ impl<'a> ProjectCustomFieldsApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ProjectCustomField> {
         self.internal
-            .post(format!("{}/{field_id}", self.base()).as_str(), fields.as_ref(), field)
+            .post(
+                format!("{}/{field_id}", self.base(), field_id = esc(field_id)).as_str(),
+                fields.as_ref(),
+                field,
+            )
             .await
     }
 
     /// Detaches the field from the project; the field itself is kept.
     pub async fn remove(&self, field_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{field_id}", self.base()).as_str()).await
+        self.internal
+            .delete(format!("{}/{field_id}", self.base(), field_id = esc(field_id)).as_str())
+            .await
     }
 }

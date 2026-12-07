@@ -1,3 +1,4 @@
+use crate::clients::esc;
 mod attachments;
 pub use attachments::*;
 mod comments;
@@ -22,7 +23,7 @@ impl<'a> ArticlesApi<'a> {
     pub fn tags_api(&self, article_id: &str) -> AttachedTagsApi<'a> {
         AttachedTagsApi {
             internal: self.internal,
-            base: format!("{ENDPOINT_ARTICLES}/{article_id}/tags"),
+            base: format!("{ENDPOINT_ARTICLES}/{article_id}/tags", article_id = esc(article_id)),
         }
     }
 
@@ -41,7 +42,11 @@ impl<'a> ArticlesApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Article> {
         self.internal
-            .get(format!("{}/{article_id}", ENDPOINT_ARTICLES).as_str(), fields.as_ref())
+            .get(
+                format!("{}/{article_id}", ENDPOINT_ARTICLES, article_id = esc(article_id))
+                    .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 
@@ -62,12 +67,22 @@ impl<'a> ArticlesApi<'a> {
     ) -> crate::Result<Article> {
         let query = params.into_query();
         self.internal
-            .post(format!("{}/{article_id}", ENDPOINT_ARTICLES).as_str(), Some(&query), article)
+            .post(
+                format!("{}/{article_id}", ENDPOINT_ARTICLES, article_id = esc(article_id))
+                    .as_str(),
+                Some(&query),
+                article,
+            )
             .await
     }
 
     pub async fn delete(&self, article_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{article_id}", ENDPOINT_ARTICLES).as_str()).await
+        self.internal
+            .delete(
+                format!("{}/{article_id}", ENDPOINT_ARTICLES, article_id = esc(article_id))
+                    .as_str(),
+            )
+            .await
     }
 
     pub async fn parent(
@@ -77,7 +92,12 @@ impl<'a> ArticlesApi<'a> {
     ) -> crate::Result<Article> {
         self.internal
             .get(
-                format!("{}/{article_id}/parentArticle", ENDPOINT_ARTICLES).as_str(),
+                format!(
+                    "{}/{article_id}/parentArticle",
+                    ENDPOINT_ARTICLES,
+                    article_id = esc(article_id)
+                )
+                .as_str(),
                 fields.as_ref(),
             )
             .await
@@ -90,7 +110,7 @@ pub struct ChildArticlesApi<'a> {
 }
 impl<'a> ChildArticlesApi<'a> {
     fn base(&self) -> String {
-        format!("{}/{}/childArticles", ENDPOINT_ARTICLES, self.article_id)
+        format!("{}/{}/childArticles", ENDPOINT_ARTICLES, esc(self.article_id))
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<Article>> {
@@ -99,7 +119,12 @@ impl<'a> ChildArticlesApi<'a> {
     }
 
     pub async fn get(&self, child_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Article> {
-        self.internal.get(format!("{}/{child_id}", self.base()).as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{}/{child_id}", self.base(), child_id = esc(child_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     /// Creates a new child article, or attaches an existing one when `article`
@@ -121,13 +146,19 @@ impl<'a> ChildArticlesApi<'a> {
     ) -> crate::Result<Article> {
         let query = params.into_query();
         self.internal
-            .post(format!("{}/{child_id}", self.base()).as_str(), Some(&query), article)
+            .post(
+                format!("{}/{child_id}", self.base(), child_id = esc(child_id)).as_str(),
+                Some(&query),
+                article,
+            )
             .await
     }
 
     /// Detaches the child article from its parent; the article itself is kept.
     pub async fn remove(&self, child_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{child_id}", self.base()).as_str()).await
+        self.internal
+            .delete(format!("{}/{child_id}", self.base(), child_id = esc(child_id)).as_str())
+            .await
     }
 }
 

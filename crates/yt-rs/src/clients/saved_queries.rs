@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_SAVED_QUERIES;
 use crate::{FieldsQuery, SavedQuery, YoutrackClient};
@@ -17,7 +18,14 @@ impl<'a> SavedQueriesApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<SavedQuery> {
         self.internal
-            .get(format!("{ENDPOINT_SAVED_QUERIES}/{saved_query_id}").as_str(), fields.as_ref())
+            .get(
+                format!(
+                    "{ENDPOINT_SAVED_QUERIES}/{saved_query_id}",
+                    saved_query_id = esc(saved_query_id)
+                )
+                .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 
@@ -37,7 +45,11 @@ impl<'a> SavedQueriesApi<'a> {
     ) -> crate::Result<SavedQuery> {
         self.internal
             .post(
-                format!("{ENDPOINT_SAVED_QUERIES}/{saved_query_id}").as_str(),
+                format!(
+                    "{ENDPOINT_SAVED_QUERIES}/{saved_query_id}",
+                    saved_query_id = esc(saved_query_id)
+                )
+                .as_str(),
                 fields.as_ref(),
                 saved_query,
             )
@@ -45,6 +57,14 @@ impl<'a> SavedQueriesApi<'a> {
     }
 
     pub async fn delete(&self, saved_query_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{ENDPOINT_SAVED_QUERIES}/{saved_query_id}").as_str()).await
+        self.internal
+            .delete(
+                format!(
+                    "{ENDPOINT_SAVED_QUERIES}/{saved_query_id}",
+                    saved_query_id = esc(saved_query_id)
+                )
+                .as_str(),
+            )
+            .await
     }
 }

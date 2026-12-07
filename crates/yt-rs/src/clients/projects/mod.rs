@@ -1,3 +1,4 @@
+use crate::clients::esc;
 mod custom_fields;
 pub use custom_fields::*;
 mod issues;
@@ -53,7 +54,11 @@ impl<'a> ProjectsApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Project> {
         self.internal
-            .get(format!("{ENDPOINT_ADMIN_PROJECTS}/{project_id}").as_str(), fields.as_ref())
+            .get(
+                format!("{ENDPOINT_ADMIN_PROJECTS}/{project_id}", project_id = esc(project_id))
+                    .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 
@@ -65,7 +70,8 @@ impl<'a> ProjectsApi<'a> {
     ) -> crate::Result<Project> {
         self.internal
             .post(
-                format!("{ENDPOINT_ADMIN_PROJECTS}/{project_id}").as_str(),
+                format!("{ENDPOINT_ADMIN_PROJECTS}/{project_id}", project_id = esc(project_id))
+                    .as_str(),
                 fields.as_ref(),
                 project,
             )
@@ -73,7 +79,12 @@ impl<'a> ProjectsApi<'a> {
     }
 
     pub async fn delete(&self, project_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{ENDPOINT_ADMIN_PROJECTS}/{project_id}").as_str()).await
+        self.internal
+            .delete(
+                format!("{ENDPOINT_ADMIN_PROJECTS}/{project_id}", project_id = esc(project_id))
+                    .as_str(),
+            )
+            .await
     }
 
     pub async fn articles(
@@ -83,7 +94,14 @@ impl<'a> ProjectsApi<'a> {
     ) -> crate::Result<Vec<Article>> {
         let query = params.into_query();
         self.internal
-            .get(format!("{ENDPOINT_ADMIN_PROJECTS}/{project_id}/articles").as_str(), Some(&query))
+            .get(
+                format!(
+                    "{ENDPOINT_ADMIN_PROJECTS}/{project_id}/articles",
+                    project_id = esc(project_id)
+                )
+                .as_str(),
+                Some(&query),
+            )
             .await
     }
 }

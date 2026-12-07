@@ -21,6 +21,10 @@ pub enum YoutrackError {
     #[error("Unexpected HTTP status {status}: {body}")]
     UnexpectedStatus { status: StatusCode, body: String },
 
+    /// An id was `.`, `..` or empty, which would send the request to another resource.
+    #[error("Invalid id in request path {0}")]
+    InvalidPath(String),
+
     #[error("Api error {0}")]
     ApiError(models::ApiError),
 }

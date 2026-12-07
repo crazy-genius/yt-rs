@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::{AttachmentUpload, ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
 use crate::{FieldsQuery, IssueAttachment, YoutrackClient};
@@ -9,7 +10,7 @@ pub struct AttachmentsApi<'a> {
 }
 impl<'a> AttachmentsApi<'a> {
     fn base(&self) -> String {
-        format!("{}/{}/attachments", ENDPOINT_ISSUES, self.issue_id)
+        format!("{}/{}/attachments", ENDPOINT_ISSUES, esc(self.issue_id))
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<IssueAttachment>> {
@@ -23,7 +24,11 @@ impl<'a> AttachmentsApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueAttachment> {
         self.internal
-            .get(format!("{}/{attachment_id}", self.base()).as_str(), fields.as_ref())
+            .get(
+                format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
+                    .as_str(),
+                fields.as_ref(),
+            )
             .await
     }
 
@@ -50,11 +55,21 @@ impl<'a> AttachmentsApi<'a> {
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueAttachment> {
         self.internal
-            .post(format!("{}/{attachment_id}", self.base()).as_str(), fields.as_ref(), attachment)
+            .post(
+                format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
+                    .as_str(),
+                fields.as_ref(),
+                attachment,
+            )
             .await
     }
 
     pub async fn delete(&self, attachment_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{attachment_id}", self.base()).as_str()).await
+        self.internal
+            .delete(
+                format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
+                    .as_str(),
+            )
+            .await
     }
 }

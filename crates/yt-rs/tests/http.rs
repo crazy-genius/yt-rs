@@ -335,3 +335,23 @@ async fn work_item_report_repeats_authors_and_spells_date_bounds() {
         .await
         .unwrap();
 }
+
+/// An id must never leave its path segment: `../admin/projects/0-5` passed as an
+/// issue id has to stay an (escaped) issue id, not delete a project.
+#[tokio::test]
+async fn ids_cannot_escape_their_path_segment() {
+    let server = MockServer::start().await;
+    Mock::given(method("DELETE")).respond_with(ResponseTemplate::new(200)).mount(&server).await;
+    let issues = client(&server);
+    let issues = issues.issues_api();
+
+    issues.delete("../admin/projects/0-5").await.unwrap();
+    for id in ["..", ".", ""] {
+        let err = issues.delete(id).await.unwrap_err();
+        assert!(matches!(err, YoutrackError::InvalidPath(_)), "id {id:?}: {err:?}");
+    }
+
+    let seen = server.received_requests().await.unwrap();
+    let paths: Vec<_> = seen.iter().map(|r| r.url.path().to_owned()).collect();
+    assert_eq!(paths, ["/api/issues/..%2Fadmin%2Fprojects%2F0-5"]);
+}

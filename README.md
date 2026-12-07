@@ -200,9 +200,9 @@ is the endpoint behind YouTrack's own command autocomplete.
 export YOUTRACK_HOST=https://youtrack.example.com
 export YOUTRACK_TOKEN=perm:…
 
-cargo run -p yt-rs --features examples --example readme
-cargo run -p yt-rs --features examples --example list-issues
-cargo run -p yt-rs --features examples --example read-issue
+cargo run -p yt-rs --example readme
+cargo run -p yt-rs --example list-issues
+cargo run -p yt-rs --example read-issue
 ```
 
 ## API coverage

@@ -1,3 +1,4 @@
+use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::{FieldsQuery, Reaction, YoutrackClient};
 
@@ -19,7 +20,12 @@ impl<'a> ReactionsApi<'a> {
         reaction_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Reaction> {
-        self.internal.get(format!("{}/{reaction_id}", self.base).as_str(), fields.as_ref()).await
+        self.internal
+            .get(
+                format!("{}/{reaction_id}", self.base, reaction_id = esc(reaction_id)).as_str(),
+                fields.as_ref(),
+            )
+            .await
     }
 
     pub async fn add(
@@ -31,6 +37,8 @@ impl<'a> ReactionsApi<'a> {
     }
 
     pub async fn delete(&self, reaction_id: &str) -> crate::Result<()> {
-        self.internal.delete(format!("{}/{reaction_id}", self.base).as_str()).await
+        self.internal
+            .delete(format!("{}/{reaction_id}", self.base, reaction_id = esc(reaction_id)).as_str())
+            .await
     }
 }
