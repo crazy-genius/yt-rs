@@ -24,8 +24,9 @@ pub enum YouTrackError {
     #[error("Unexpected HTTP status {status}: {body}")]
     UnexpectedStatus { status: StatusCode, body: String },
 
-    /// An id was `.`, `..` or empty, which would send the request to another resource.
-    #[error("Invalid id in request path {0}")]
+    /// The request would reach something other than intended — an id of `.`,
+    /// `..` or empty, or a download URL on another host. Nothing was sent.
+    #[error("Refused request path {0}")]
     InvalidPath(String),
 
     #[error("YouTrack API error {status}: {error}")]

@@ -17,7 +17,7 @@ pub use crate::clients::users::*;
 pub use crate::clients::work_items::*;
 use crate::constants::REST_API_PREFIX;
 use crate::models::ApiError;
-use reqwest::{Client, Method, RequestBuilder, Response, Url};
+use reqwest::{Client, Method, RequestBuilder, Response, StatusCode, Url};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
@@ -51,6 +51,17 @@ pub(crate) fn esc(id: &str) -> String {
         }
     }
     out
+}
+
+/// The error for a non-success response: YouTrack's own JSON for 4xx,
+/// otherwise the raw body (5xx, or html from a reverse proxy).
+fn error_response(status: StatusCode, body: &[u8]) -> YouTrackError {
+    if status.is_client_error()
+        && let Ok(error) = serde_json::from_slice::<ApiError>(body)
+    {
+        return YouTrackError::Api { status, error };
+    }
+    YouTrackError::UnexpectedStatus { status, body: String::from_utf8_lossy(body).into_owned() }
 }
 
 #[derive(Clone)]
@@ -178,19 +189,29 @@ impl YouTrackClient {
             };
             return Ok(data);
         }
+        Err(error_response(status, &bytes))
+    }
 
-        if status.is_client_error()
-            && let Ok(err) = serde_json::from_slice::<ApiError>(&bytes)
-        {
-            return Err(YouTrackError::Api { status, error: err });
+    /// Fetches a file YouTrack links to — an attachment's `url` or
+    /// `thumbnail_url`, a user's `avatar_url`. Those are paths from the server
+    /// root (`/youtrack/api/files/1-1/sign=…`), so they are resolved against the
+    /// host, not `api/`. The response is returned once its status is a success:
+    /// read it with `bytes()`, or `chunk()` in a loop for large files.
+    ///
+    /// The bearer token is sent, so a URL that resolves to another scheme, host
+    /// or port is refused with [`YouTrackError::InvalidPath`] and nothing is sent.
+    pub async fn download(&self, url: &str) -> crate::Result<Response> {
+        let target = self.base_uri.join(url)?;
+        if target.origin() != self.base_uri.origin() {
+            return Err(YouTrackError::InvalidPath(url.to_owned()));
         }
-
-        // server errors and client errors whose body is not a youtrack
-        // ApiError json (e.g. html from a reverse proxy)
-        Err(YouTrackError::UnexpectedStatus {
-            status,
-            body: String::from_utf8_lossy(&bytes).into_owned(),
-        })
+        let response = self.send_authorized(self.http.get(target)).await?;
+        let status = response.status();
+        if status.is_success() {
+            return Ok(response);
+        }
+        let bytes = response.bytes().await?;
+        Err(error_response(status, &bytes))
     }
 
     pub(crate) async fn send_authorized(&self, req: RequestBuilder) -> reqwest::Result<Response> {

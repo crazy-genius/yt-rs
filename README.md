@@ -12,7 +12,7 @@ struct and field names match the documentation you are already reading.
 
 ```toml
 [dependencies]
-yt-rs = { git = "https://github.com/crazy-genius/yt-rs", tag = "0.1.1" }
+yt-rs = { git = "https://github.com/crazy-genius/yt-rs", tag = "0.1.2" }
 reqwest = { version = "0.13", features = ["rustls", "json", "multipart"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 ```
@@ -171,7 +171,7 @@ Every call returns `yt_rs::Result<T>` = `Result<T, YouTrackError>`:
 | `Reqwest` | connection, TLS, timeout |
 | `Decode` | response JSON did not match the model |
 | `Uri` | the host string failed to parse |
-| `InvalidPath` | an id was `.`, `..` or empty; nothing was sent |
+| `InvalidPath` | an id was `.`, `..` or empty, or a download URL is on another host; nothing was sent |
 
 `err.status()` gives the HTTP status for any variant that has one, so telling a
 403 from a 404 does not depend on the body shape:
@@ -215,6 +215,22 @@ client
     .await?;
 ```
 
+Download an attachment. `download` takes the `url` (or `thumbnail_url`) YouTrack returns,
+resolves it against your host and hands back the `reqwest::Response`:
+
+```rust
+let fields = FieldsQuery::from(vec!["name".into(), "url".into()]);
+for att in client.issues_api().attachments_api("2-42").list(ListParams::default().fields(fields)).await? {
+    let mut resp = client.download(att.url.as_deref().unwrap_or_default()).await?;
+    let mut file = std::fs::File::create(att.name.as_deref().unwrap_or("attachment"))?;
+    while let Some(chunk) = resp.chunk().await? {   // streams; `bytes()` reads it all
+        std::io::Write::write_all(&mut file, &chunk)?;
+    }
+}
+```
+
+The bearer token goes along, so a URL on another scheme, host or port is refused.
+
 Apply a YouTrack command to several issues at once:
 
 ```rust
@@ -251,7 +267,7 @@ Counts are HTTP operations in `docs/openapi.json`.
 - [x] **Issues** — `/issues` (48/48)
   - [x] CRUD, `list` with YouTrack query language, `issuesGetter/count`
   - [x] Comments and comment reactions
-  - [x] Attachments (multipart upload)
+  - [x] Attachments (multipart upload, `download`)
   - [x] Links, custom fields, tags
   - [x] Time tracking and work items
   - [x] Activities and activity cursor pages
@@ -259,7 +275,7 @@ Counts are HTTP operations in `docs/openapi.json`.
 - [x] **Articles** — `/articles` (29/29)
   - [x] CRUD, parent article, child articles
   - [x] Comments and comment reactions
-  - [x] Attachments (multipart upload)
+  - [x] Attachments (multipart upload, `download`)
   - [x] Tags
 - [x] **Projects** — `/admin/projects` (22/22)
   - [x] CRUD and `list`, with the `template` parameter on create

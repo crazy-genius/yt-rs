@@ -469,3 +469,58 @@ async fn pager_ends_on_an_empty_page() {
     assert!(pager.next_page().await.unwrap().is_none());
     assert!(pager.next_page().await.unwrap().is_none());
 }
+
+/// Attachment urls are paths from the server root and carry the installation
+/// subpath, so they must resolve against the host, not `api/`.
+#[tokio::test]
+async fn download_resolves_attachment_url_from_the_host_root() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/youtrack/api/files/1-1/sign=abc"))
+        .and(header("authorization", "Bearer tkn"))
+        .respond_with(ResponseTemplate::new(200).set_body_bytes(b"file-bytes".to_vec()))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let c = YouTrackClient::new(
+        reqwest::Client::new(),
+        &format!("{}/youtrack", server.uri()),
+        AuthorizationFlow::PermanentBearerToken("tkn".into()),
+    )
+    .unwrap();
+    let resp = c.download("/youtrack/api/files/1-1/sign=abc").await.unwrap();
+    assert_eq!(&resp.bytes().await.unwrap()[..], b"file-bytes");
+}
+
+/// The bearer token must never go to another origin, whatever url comes back.
+#[tokio::test]
+async fn download_refuses_other_origins() {
+    let server = MockServer::start().await;
+    let c = client(&server);
+    let port = server.address().port();
+    for url in [
+        "https://evil.example/api/files/1",
+        "//evil.example/api/files/1",
+        &format!("https://127.0.0.1:{port}/api/files/1"), // same host, other scheme
+    ] {
+        let err = c.download(url).await.unwrap_err();
+        assert!(matches!(err, YouTrackError::InvalidPath(_)), "{url}: {err:?}");
+    }
+    assert!(server.received_requests().await.unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn download_error_keeps_its_status() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/files/9-9"))
+        .respond_with(ResponseTemplate::new(404).set_body_json(json!({
+            "error": "Not Found", "error_description": "no such file"
+        })))
+        .mount(&server)
+        .await;
+
+    let err = client(&server).download("/api/files/9-9").await.unwrap_err();
+    assert_eq!(err.status(), Some(reqwest::StatusCode::NOT_FOUND));
+}
