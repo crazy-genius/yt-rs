@@ -1,6 +1,8 @@
 use serde::{Deserialize, Serialize, Serializer};
 use std::fmt::{Display, Formatter};
 
+// generated/mod.rs is written by the generator, which owns only that dir
+#[allow(clippy::mod_module_files)]
 mod generated;
 pub use generated::*;
 

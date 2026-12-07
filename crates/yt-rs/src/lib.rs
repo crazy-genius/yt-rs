@@ -1,3 +1,6 @@
+// modules live in `foo.rs` next to a `foo/` dir, never `foo/mod.rs`
+#![deny(clippy::mod_module_files)]
+
 mod clients;
 mod constants;
 mod models;
