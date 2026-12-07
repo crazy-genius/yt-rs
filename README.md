@@ -12,7 +12,7 @@ struct and field names match the documentation you are already reading.
 
 ```toml
 [dependencies]
-yt-rs = { git = "https://github.com/crazy-genius/yt-rs", tag = "0.1.0" }
+yt-rs = { git = "https://github.com/crazy-genius/yt-rs", tag = "0.1.1" }
 reqwest = { version = "0.13", features = ["rustls", "json", "multipart"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
 ```
@@ -125,6 +125,29 @@ flooded.
 Endpoints with filters of their own get their own builder: `IssueSearchParams` for
 `/issues` (YouTrack query language), `ActivityParams`/`ActivityPageParams` for activity
 feeds, `WorkItemSearchParams` for the `/workItems` report.
+
+### Paging
+
+`pager(params, page_size)` walks a list for you — on issues, articles, users and the
+work item report. Take it item by item as a `Stream` (add `futures-util` to your
+dependencies for `TryStreamExt`), or batch by batch:
+
+```rust
+use futures_util::TryStreamExt;
+
+let params = IssueSearchParams::default().query("#Unresolved sort by: created asc");
+let mut issues = std::pin::pin!(client.issues_api().pager(params, 100).into_stream());
+while let Some(issue) = issues.try_next().await? {
+    println!("{:?}", issue.id_readable);
+}
+
+let mut pages = client.users_api().pager(ListParams::default(), 200);
+while let Some(batch) = pages.next_page().await? { /* Vec<User> */ }
+```
+
+The pager sets `$top`/`$skip` itself and ignores any you put in `params`. YouTrack pages
+by offset, so an issue that moves while you page can repeat or be skipped — sort by
+something that does not change, as above.
 
 ### Unknown types degrade instead of failing
 
@@ -278,7 +301,7 @@ Everything under `/admin` except projects — 101 operations, dominated by one g
 ### Beyond the endpoint list
 
 - [ ] OAuth 2.0 — only permanent tokens are supported today
-- [ ] Automatic paging — call `list` with `ListParams::top`/`skip` yourself
+- [x] Automatic paging — `pager()` on issues, articles, users and work items
 - [ ] Rate-limit handling and retries — configure them on your `reqwest::Client`
 
 ## Development

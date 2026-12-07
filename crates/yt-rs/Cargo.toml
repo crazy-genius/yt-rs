@@ -23,6 +23,9 @@ serde_json = { workspace = true, features = ["std"] }
 reqwest = { workspace = true, features = ["rustls", "json", "query", "multipart"] }
 url = { workspace = true, features = ["serde"] }
 
+# paging streams; already pulled in by reqwest
+futures-util = { version = "0.3", default-features = false }
+
 # error handling
 thiserror = { workspace = true, features = ["default"] }
 

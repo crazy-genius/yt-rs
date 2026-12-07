@@ -6,7 +6,7 @@ pub use comments::*;
 
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ARTICLES;
-use crate::{Article, AttachedTagsApi, FieldsQuery, YouTrackClient};
+use crate::{Article, AttachedTagsApi, FieldsQuery, Pager, YouTrackClient};
 
 pub struct ArticlesApi<'a> {
     pub(crate) client: &'a YouTrackClient,
@@ -34,6 +34,11 @@ impl<'a> ArticlesApi<'a> {
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<Article>> {
         let query = params.into_query();
         self.client.get(ENDPOINT_ARTICLES, Some(&query)).await
+    }
+
+    /// Every article, page by page; see [`Pager`]. `top`/`skip` in `params` are ignored.
+    pub fn pager(&self, params: ListParams, page_size: i64) -> Pager<'a, Article> {
+        Pager::new(self.client, ENDPOINT_ARTICLES, params.into_query(), page_size)
     }
 
     pub async fn get(

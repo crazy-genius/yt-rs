@@ -18,7 +18,9 @@ pub use vcs_changes::*;
 
 use crate::clients::params::{IssueSearchParams, ListParams, MutationParams, fields_query};
 use crate::constants::{ENDPOINT_ISSUES, ENDPOINT_ISSUES_COUNT};
-use crate::{AttachedTagsApi, FieldsQuery, Issue, IssueCountResponse, Sprint, YouTrackClient};
+use crate::{
+    AttachedTagsApi, FieldsQuery, Issue, IssueCountResponse, Pager, Sprint, YouTrackClient,
+};
 
 pub struct IssuesApi<'a> {
     pub(crate) client: &'a YouTrackClient,
@@ -77,6 +79,11 @@ impl<'a> IssuesApi<'a> {
         self.client
             .get(format!("{ENDPOINT_ISSUES}/{}/sprints", esc(issue_id)).as_str(), Some(&query))
             .await
+    }
+
+    /// Every matching issue, page by page; see [`Pager`]. `top`/`skip` in `params` are ignored.
+    pub fn pager(&self, params: IssueSearchParams, page_size: i64) -> Pager<'a, Issue> {
+        Pager::new(self.client, ENDPOINT_ISSUES, params.into_query(), page_size)
     }
 
     pub async fn list(&self, params: IssueSearchParams) -> crate::Result<Vec<Issue>> {

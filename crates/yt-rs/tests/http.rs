@@ -1,6 +1,7 @@
 //! Transport-level tests: what actually goes on the wire and what comes back.
 //! One test per shape the three helpers on `YouTrackClient` can produce.
 
+use futures_util::TryStreamExt;
 use serde_json::json;
 use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -407,4 +408,64 @@ async fn issue_sprints_and_work_items_paths() {
     let issues = c.issues_api();
     assert!(issues.sprints("2-42", ListParams::default()).await.unwrap().is_empty());
     issues.time_tracking_api("2-42").work_items_api().delete("9-1").await.unwrap();
+}
+
+fn articles_page(ids: &[&str]) -> ResponseTemplate {
+    let body: Vec<_> = ids.iter().map(|id| json!({ "$type": "Article", "id": id })).collect();
+    ResponseTemplate::new(200).set_body_json(body)
+}
+
+/// 5 items at page size 2: pages of 2, 2, 1, and the short page ends it
+/// without a fourth request. The caller's own `top`/`skip` are overridden.
+#[tokio::test]
+async fn pager_streams_every_item_and_stops_on_a_short_page() {
+    let server = MockServer::start().await;
+    for (skip, ids) in [("0", &["1", "2"][..]), ("2", &["3", "4"]), ("4", &["5"])] {
+        Mock::given(method("GET"))
+            .and(path("/api/articles"))
+            .and(query_param("$top", "2"))
+            .and(query_param("$skip", skip))
+            .and(query_param("fields", "$type,id"))
+            .respond_with(articles_page(ids))
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+
+    let c = client(&server);
+    let params =
+        ListParams::default().top(50).skip(7).fields(FieldsQuery::from(vec!["id".to_string()]));
+    let stream = std::pin::pin!(c.articles_api().pager(params, 2).into_stream());
+    let ids: Vec<String> = stream.map_ok(|a| a.id.unwrap()).try_collect().await.unwrap();
+    assert_eq!(ids, ["1", "2", "3", "4", "5"]);
+
+    // `query_param` only checks a pair is present; make sure ours are the only ones
+    for req in server.received_requests().await.unwrap() {
+        let keys: Vec<_> = req.url.query_pairs().map(|(k, _)| k.into_owned()).collect();
+        assert_eq!(keys.iter().filter(|k| *k == "$top").count(), 1, "{}", req.url);
+        assert_eq!(keys.iter().filter(|k| *k == "$skip").count(), 1, "{}", req.url);
+    }
+}
+
+/// When the total is a multiple of the page size, the last page comes back
+/// empty: `next_page` reports the end instead of an empty batch, and asks the
+/// server nothing more after that.
+#[tokio::test]
+async fn pager_ends_on_an_empty_page() {
+    let server = MockServer::start().await;
+    for (skip, ids) in [("0", &["1", "2"][..]), ("2", &[])] {
+        Mock::given(method("GET"))
+            .and(path("/api/articles"))
+            .and(query_param("$skip", skip))
+            .respond_with(articles_page(ids))
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+
+    let c = client(&server);
+    let mut pager = c.articles_api().pager(ListParams::default(), 2);
+    assert_eq!(pager.next_page().await.unwrap().map(|p| p.len()), Some(2));
+    assert!(pager.next_page().await.unwrap().is_none());
+    assert!(pager.next_page().await.unwrap().is_none());
 }

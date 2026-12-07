@@ -7,6 +7,14 @@ may break the API and a patch bump never does.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
+### Added
+- `pager(params, page_size)` on `issues_api()`, `articles_api()`, `users_api()` and
+  `work_items_api()`: a shared `Pager` that walks `$top`/`$skip` pages, as batches
+  (`next_page()`) or as a `Stream` of items (`into_stream()`).
+- Direct dependency on `futures-util` (already in the tree through `reqwest`).
+
 ## [0.1.0] - 2026-12-07
 
 ### Changed (breaking)
@@ -79,7 +87,8 @@ may break the API and a patch bump never does.
   attachments, links, custom fields, tags, time tracking, activities, project, sprints
   and VCS changes.
 
-[Unreleased]: https://github.com/crazy-genius/yt-rs/compare/0.1.0...HEAD
+[Unreleased]: https://github.com/crazy-genius/yt-rs/compare/0.1.1...HEAD
+[0.1.1]: https://github.com/crazy-genius/yt-rs/compare/0.1.0...0.1.1
 [0.1.0]: https://github.com/crazy-genius/yt-rs/compare/0.0.5...0.1.0
 [0.0.5]: https://github.com/crazy-genius/yt-rs/compare/0.0.4...0.0.5
 [0.0.4]: https://github.com/crazy-genius/yt-rs/compare/0.0.3...0.0.4

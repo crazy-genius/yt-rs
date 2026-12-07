@@ -1,4 +1,4 @@
-use super::YouTrackClient;
+use super::{Pager, YouTrackClient};
 use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_USERS;
@@ -26,6 +26,11 @@ impl<'a> UsersApi<'a> {
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<User>> {
         let query = params.into_query();
         self.client.get(ENDPOINT_USERS, Some(&query)).await
+    }
+
+    /// Every user, page by page; see [`Pager`]. `top`/`skip` in `params` are ignored.
+    pub fn pager(&self, params: ListParams, page_size: i64) -> Pager<'a, User> {
+        Pager::new(self.client, ENDPOINT_USERS, params.into_query(), page_size)
     }
 
     pub async fn get(&self, user_id: &str, fields: Option<FieldsQuery>) -> crate::Result<User> {
