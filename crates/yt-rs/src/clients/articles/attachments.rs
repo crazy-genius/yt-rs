@@ -1,11 +1,11 @@
 use crate::clients::esc;
 use crate::clients::params::{AttachmentUpload, ListParams, MutationParams};
 use crate::constants::ENDPOINT_ARTICLES;
-use crate::{ArticleAttachment, FieldsQuery, YoutrackClient};
+use crate::{ArticleAttachment, FieldsQuery, YouTrackClient};
 use reqwest::multipart::{Form, Part};
 
 pub struct ArticleAttachmentsApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) article_id: &'a str,
 }
 impl<'a> ArticleAttachmentsApi<'a> {
@@ -15,7 +15,7 @@ impl<'a> ArticleAttachmentsApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<ArticleAttachment>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -23,7 +23,7 @@ impl<'a> ArticleAttachmentsApi<'a> {
         attachment_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ArticleAttachment> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
                     .as_str(),
@@ -43,8 +43,8 @@ impl<'a> ArticleAttachmentsApi<'a> {
             let part = Part::bytes(file.bytes).file_name(file.file_name.clone());
             form = form.part(file.file_name, part);
         }
-        self.internal
-            .inner_send_multipart::<Vec<ArticleAttachment>>(self.base().as_str(), &query, form)
+        self.client
+            .send_multipart::<Vec<ArticleAttachment>>(self.base().as_str(), &query, form)
             .await
     }
 
@@ -54,7 +54,7 @@ impl<'a> ArticleAttachmentsApi<'a> {
         attachment: &ArticleAttachment,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ArticleAttachment> {
-        self.internal
+        self.client
             .post(
                 format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
                     .as_str(),
@@ -65,7 +65,7 @@ impl<'a> ArticleAttachmentsApi<'a> {
     }
 
     pub async fn delete(&self, attachment_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(
                 format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
                     .as_str(),

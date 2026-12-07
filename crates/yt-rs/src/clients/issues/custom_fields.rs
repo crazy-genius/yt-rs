@@ -1,20 +1,20 @@
 use crate::clients::esc;
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
-use crate::{FieldsQuery, IssueCustomField, YoutrackClient};
+use crate::{FieldsQuery, IssueCustomField, YouTrackClient};
 
-pub struct CustomFieldsApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+pub struct IssueCustomFieldsApi<'a> {
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) issue_id: &'a str,
 }
-impl<'a> CustomFieldsApi<'a> {
+impl<'a> IssueCustomFieldsApi<'a> {
     fn base(&self) -> String {
         format!("{}/{}/customFields", ENDPOINT_ISSUES, esc(self.issue_id))
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<IssueCustomField>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -22,7 +22,7 @@ impl<'a> CustomFieldsApi<'a> {
         field_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueCustomField> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{field_id}", self.base(), field_id = esc(field_id)).as_str(),
                 fields.as_ref(),
@@ -37,7 +37,7 @@ impl<'a> CustomFieldsApi<'a> {
         params: MutationParams,
     ) -> crate::Result<IssueCustomField> {
         let query = params.into_query();
-        self.internal
+        self.client
             .post(
                 format!("{}/{field_id}", self.base(), field_id = esc(field_id)).as_str(),
                 Some(&query),

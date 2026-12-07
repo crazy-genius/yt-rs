@@ -1,20 +1,20 @@
 use crate::clients::esc;
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
-use crate::{FieldsQuery, Issue, IssueLink, YoutrackClient};
+use crate::{FieldsQuery, Issue, IssueLink, YouTrackClient};
 
-pub struct LinksApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+pub struct IssueLinksApi<'a> {
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) issue_id: &'a str,
 }
-impl<'a> LinksApi<'a> {
+impl<'a> IssueLinksApi<'a> {
     fn base(&self) -> String {
         format!("{}/{}/links", ENDPOINT_ISSUES, esc(self.issue_id))
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<IssueLink>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -22,7 +22,7 @@ impl<'a> LinksApi<'a> {
         link_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueLink> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{link_id}", self.base(), link_id = esc(link_id)).as_str(),
                 fields.as_ref(),
@@ -36,7 +36,7 @@ impl<'a> LinksApi<'a> {
         params: ListParams,
     ) -> crate::Result<Vec<Issue>> {
         let query = params.into_query();
-        self.internal
+        self.client
             .get(
                 format!("{}/{link_id}/issues", self.base(), link_id = esc(link_id)).as_str(),
                 Some(&query),
@@ -51,7 +51,7 @@ impl<'a> LinksApi<'a> {
         params: MutationParams,
     ) -> crate::Result<Issue> {
         let query = params.into_query();
-        self.internal
+        self.client
             .post(
                 format!("{}/{link_id}/issues", self.base(), link_id = esc(link_id)).as_str(),
                 Some(&query),
@@ -61,7 +61,7 @@ impl<'a> LinksApi<'a> {
     }
 
     pub async fn remove_issue(&self, link_id: &str, issue_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(
                 format!(
                     "{}/{link_id}/issues/{issue_id}",

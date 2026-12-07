@@ -23,11 +23,11 @@ under your control.
 ## Quick start
 
 ```rust
-use yt_rs::{AuthorizationFlow, FieldsQuery, IssueSearchParams, YoutrackClient};
+use yt_rs::{AuthorizationFlow, FieldsQuery, IssueSearchParams, YouTrackClient};
 
 #[tokio::main]
 async fn main() -> yt_rs::Result<()> {
-    let client = YoutrackClient::new(
+    let client = YouTrackClient::new(
         reqwest::Client::new(),
         "https://youtrack.example.com",           // host only, `api/` is appended for you
         AuthorizationFlow::PermanentBearerToken(std::env::var("YOUTRACK_TOKEN").unwrap()),
@@ -57,7 +57,7 @@ requests go to `https://example.com/youtrack/api/…`.
 
 ### Resource clients
 
-`YoutrackClient` is a cheap handle. Each resource gets its own borrowed client, and
+`YouTrackClient` is a cheap handle. Each resource gets its own borrowed client, and
 sub-resources are reached by passing the parent id:
 
 ```rust
@@ -66,6 +66,7 @@ client.users_api().profiles_api("1-1")              // /users/1-1/profiles/*
 client.issues_api()                                 // /issues
 client.issues_api().comments_api("2-42")            // /issues/2-42/comments
 client.issues_api().comments_api("2-42").reactions_api("4-7")
+client.issues_api().time_tracking_api("2-42").work_items_api()
 client.articles_api()                               // /articles
 client.articles_api().attachments_api("42-1")       // /articles/42-1/attachments
 client.projects_api()                               // /admin/projects
@@ -84,8 +85,9 @@ client.search_api()                                 // /search/assist
 ```
 
 Method names are uniform across every resource: `list`, `get`, `create`, `update`,
-`delete`. Where YouTrack's own wording differs the name follows YouTrack — putting an
-existing tag on an issue is `add`/`remove`, not `create`/`delete`.
+`delete`. Verbs come in pairs: `create`/`delete` make and destroy an entity, while
+`add`/`remove` attach and detach an existing one — a tag on an issue, a child article,
+a custom field on a project.
 
 Two pairs look similar and are not. `tags_api()` on the client is the tag catalogue
 (`TagsApi`: create, rename, delete a tag); `tags_api(id)` on an issue or article attaches
@@ -137,11 +139,11 @@ println!("{:?}", me.login());   // Option<&str>
 
 ### Errors
 
-Every call returns `yt_rs::Result<T>` = `Result<T, YoutrackError>`:
+Every call returns `yt_rs::Result<T>` = `Result<T, YouTrackError>`:
 
 | Variant | When |
 | --- | --- |
-| `ApiError` | 4xx with a YouTrack error body (`error`, `error_description`) |
+| `Api` | 4xx with a YouTrack error body (`error`, `error_description`) |
 | `UnexpectedStatus { status, body }` | 5xx, or a 4xx body that isn't YouTrack JSON (proxy HTML) |
 | `Reqwest` | connection, TLS, timeout |
 | `Decode` | response JSON did not match the model |

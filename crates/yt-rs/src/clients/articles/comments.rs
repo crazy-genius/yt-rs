@@ -1,10 +1,10 @@
 use crate::clients::esc;
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ARTICLES;
-use crate::{ArticleComment, FieldsQuery, ReactionsApi, YoutrackClient};
+use crate::{ArticleComment, FieldsQuery, ReactionsApi, YouTrackClient};
 
 pub struct ArticleCommentsApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) article_id: &'a str,
 }
 impl<'a> ArticleCommentsApi<'a> {
@@ -14,14 +14,14 @@ impl<'a> ArticleCommentsApi<'a> {
 
     pub fn reactions_api(&self, comment_id: &str) -> ReactionsApi<'a> {
         ReactionsApi {
-            internal: self.internal,
+            client: self.client,
             base: format!("{}/{comment_id}/reactions", self.base(), comment_id = esc(comment_id)),
         }
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<ArticleComment>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -29,7 +29,7 @@ impl<'a> ArticleCommentsApi<'a> {
         comment_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ArticleComment> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{comment_id}", self.base(), comment_id = esc(comment_id)).as_str(),
                 fields.as_ref(),
@@ -43,7 +43,7 @@ impl<'a> ArticleCommentsApi<'a> {
         params: MutationParams,
     ) -> crate::Result<ArticleComment> {
         let query = params.into_query();
-        self.internal.post(self.base().as_str(), Some(&query), comment).await
+        self.client.post(self.base().as_str(), Some(&query), comment).await
     }
 
     pub async fn update(
@@ -53,7 +53,7 @@ impl<'a> ArticleCommentsApi<'a> {
         params: MutationParams,
     ) -> crate::Result<ArticleComment> {
         let query = params.into_query();
-        self.internal
+        self.client
             .post(
                 format!("{}/{comment_id}", self.base(), comment_id = esc(comment_id)).as_str(),
                 Some(&query),
@@ -63,7 +63,7 @@ impl<'a> ArticleCommentsApi<'a> {
     }
 
     pub async fn delete(&self, comment_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(format!("{}/{comment_id}", self.base(), comment_id = esc(comment_id)).as_str())
             .await
     }

@@ -1,21 +1,21 @@
 use crate::clients::esc;
 use crate::clients::params::{AttachmentUpload, ListParams, MutationParams};
 use crate::constants::ENDPOINT_ISSUES;
-use crate::{FieldsQuery, IssueAttachment, YoutrackClient};
+use crate::{FieldsQuery, IssueAttachment, YouTrackClient};
 use reqwest::multipart::{Form, Part};
 
-pub struct AttachmentsApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+pub struct IssueAttachmentsApi<'a> {
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) issue_id: &'a str,
 }
-impl<'a> AttachmentsApi<'a> {
+impl<'a> IssueAttachmentsApi<'a> {
     fn base(&self) -> String {
         format!("{}/{}/attachments", ENDPOINT_ISSUES, esc(self.issue_id))
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<IssueAttachment>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -23,7 +23,7 @@ impl<'a> AttachmentsApi<'a> {
         attachment_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueAttachment> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
                     .as_str(),
@@ -43,9 +43,7 @@ impl<'a> AttachmentsApi<'a> {
             let part = Part::bytes(file.bytes).file_name(file.file_name.clone());
             form = form.part(file.file_name, part);
         }
-        self.internal
-            .inner_send_multipart::<Vec<IssueAttachment>>(self.base().as_str(), &query, form)
-            .await
+        self.client.send_multipart::<Vec<IssueAttachment>>(self.base().as_str(), &query, form).await
     }
 
     pub async fn update(
@@ -54,7 +52,7 @@ impl<'a> AttachmentsApi<'a> {
         attachment: &IssueAttachment,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<IssueAttachment> {
-        self.internal
+        self.client
             .post(
                 format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
                     .as_str(),
@@ -65,7 +63,7 @@ impl<'a> AttachmentsApi<'a> {
     }
 
     pub async fn delete(&self, attachment_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(
                 format!("{}/{attachment_id}", self.base(), attachment_id = esc(attachment_id))
                     .as_str(),

@@ -1,16 +1,16 @@
 //! Transport-level tests: what actually goes on the wire and what comes back.
-//! One test per shape the three helpers on `YoutrackClient` can produce.
+//! One test per shape the three helpers on `YouTrackClient` can produce.
 
 use serde_json::json;
 use wiremock::matchers::{body_json, header, method, path, query_param};
 use wiremock::{Mock, MockServer, ResponseTemplate};
 use yt_rs::{
     ActivityParams, Article, AuthorizationFlow, FieldsQuery, ListParams, MutationParams, Project,
-    WorkItemSearchParams, YoutrackClient, YoutrackError, command_for,
+    WorkItemSearchParams, YouTrackClient, YouTrackError, command_for,
 };
 
-fn client(server: &MockServer) -> YoutrackClient {
-    YoutrackClient::new(
+fn client(server: &MockServer) -> YouTrackClient {
+    YouTrackClient::new(
         reqwest::Client::new(),
         &server.uri(),
         AuthorizationFlow::PermanentBearerToken("tkn".into()),
@@ -235,8 +235,8 @@ async fn client_error_with_youtrack_json_becomes_api_error() {
 
     let err = client(&server).articles_api().get("nope", None).await.unwrap_err();
     match err {
-        YoutrackError::ApiError(e) => assert_eq!(e.error, "Not Found"),
-        other => panic!("expected ApiError, got {other:?}"),
+        YouTrackError::Api(e) => assert_eq!(e.error, "Not Found"),
+        other => panic!("expected Api, got {other:?}"),
     }
 }
 
@@ -251,7 +251,7 @@ async fn non_youtrack_error_body_keeps_status_and_text() {
 
     let err = client(&server).articles_api().list(ListParams::default()).await.unwrap_err();
     match err {
-        YoutrackError::UnexpectedStatus { status, body } => {
+        YouTrackError::UnexpectedStatus { status, body } => {
             assert_eq!(status, 502);
             assert!(body.contains("bad gateway"));
         }
@@ -348,10 +348,34 @@ async fn ids_cannot_escape_their_path_segment() {
     issues.delete("../admin/projects/0-5").await.unwrap();
     for id in ["..", ".", ""] {
         let err = issues.delete(id).await.unwrap_err();
-        assert!(matches!(err, YoutrackError::InvalidPath(_)), "id {id:?}: {err:?}");
+        assert!(matches!(err, YouTrackError::InvalidPath(_)), "id {id:?}: {err:?}");
     }
 
     let seen = server.received_requests().await.unwrap();
     let paths: Vec<_> = seen.iter().map(|r| r.url.path().to_owned()).collect();
     assert_eq!(paths, ["/api/issues/..%2Fadmin%2Fprojects%2F0-5"]);
+}
+
+/// Issue sprints are a plain method; issue work items nest under time tracking,
+/// the same way project work item types do.
+#[tokio::test]
+async fn issue_sprints_and_work_items_paths() {
+    let server = MockServer::start().await;
+    Mock::given(method("GET"))
+        .and(path("/api/issues/2-42/sprints"))
+        .respond_with(ResponseTemplate::new(200).set_body_json(json!([])))
+        .expect(1)
+        .mount(&server)
+        .await;
+    Mock::given(method("DELETE"))
+        .and(path("/api/issues/2-42/timeTracking/workItems/9-1"))
+        .respond_with(ResponseTemplate::new(200))
+        .expect(1)
+        .mount(&server)
+        .await;
+
+    let c = client(&server);
+    let issues = c.issues_api();
+    assert!(issues.sprints("2-42", ListParams::default()).await.unwrap().is_empty());
+    issues.time_tracking_api("2-42").work_items_api().delete("9-1").await.unwrap();
 }

@@ -11,7 +11,7 @@ pub use models::*;
 use reqwest::StatusCode;
 
 #[derive(thiserror::Error, Debug)]
-pub enum YoutrackError {
+pub enum YouTrackError {
     #[error(transparent)]
     Reqwest(#[from] reqwest::Error),
 
@@ -29,7 +29,7 @@ pub enum YoutrackError {
     InvalidPath(String),
 
     #[error("Api error {0}")]
-    ApiError(models::ApiError),
+    Api(models::ApiError),
 }
 
-pub type Result<T> = std::result::Result<T, YoutrackError>;
+pub type Result<T> = std::result::Result<T, YouTrackError>;

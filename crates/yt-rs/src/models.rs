@@ -40,7 +40,7 @@ pub struct ApiError {
 }
 impl Display for ApiError {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Youtrack api error: {} {}", self.error, self.error_description)
+        write!(f, "YouTrack api error: {} {}", self.error, self.error_description)
     }
 }
 

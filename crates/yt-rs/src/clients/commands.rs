@@ -1,6 +1,6 @@
 use crate::clients::params::MutationParams;
 use crate::constants::ENDPOINT_COMMANDS;
-use crate::{CommandList, FieldsQuery, Issue, YoutrackClient};
+use crate::{CommandList, FieldsQuery, Issue, YouTrackClient};
 
 /// The usual shape of a command request: apply `query` to issues named by their
 /// readable ids (`DEMO-1`). Set `comment`, `silent` or `run_as` on the result to
@@ -19,7 +19,7 @@ pub fn command_for(query: impl Into<String>, issue_ids: Vec<String>) -> CommandL
 }
 
 pub struct CommandsApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
 }
 
 impl<'a> CommandsApi<'a> {
@@ -29,7 +29,7 @@ impl<'a> CommandsApi<'a> {
         params: MutationParams,
     ) -> crate::Result<CommandList> {
         let query = params.into_query();
-        self.internal.post(ENDPOINT_COMMANDS, Some(&query), command).await
+        self.client.post(ENDPOINT_COMMANDS, Some(&query), command).await
     }
 
     /// Command completion: echoes the request back with `commands` parsed and
@@ -39,7 +39,7 @@ impl<'a> CommandsApi<'a> {
         command: &CommandList,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<CommandList> {
-        self.internal
+        self.client
             .post(format!("{ENDPOINT_COMMANDS}/assist").as_str(), fields.as_ref(), command)
             .await
     }

@@ -1,10 +1,10 @@
 use crate::clients::esc;
 use crate::clients::params::MutationParams;
 use crate::constants::ENDPOINT_ISSUES;
-use crate::{FieldsQuery, Project, YoutrackClient};
+use crate::{FieldsQuery, Project, YouTrackClient};
 
 pub struct IssueProjectApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) issue_id: &'a str,
 }
 impl<'a> IssueProjectApi<'a> {
@@ -13,7 +13,7 @@ impl<'a> IssueProjectApi<'a> {
     }
 
     pub async fn get(&self, fields: Option<FieldsQuery>) -> crate::Result<Project> {
-        self.internal.get(self.base().as_str(), fields.as_ref()).await
+        self.client.get(self.base().as_str(), fields.as_ref()).await
     }
 
     pub async fn update(
@@ -22,6 +22,6 @@ impl<'a> IssueProjectApi<'a> {
         params: MutationParams,
     ) -> crate::Result<Project> {
         let query = params.into_query();
-        self.internal.post(self.base().as_str(), Some(&query), project).await
+        self.client.post(self.base().as_str(), Some(&query), project).await
     }
 }

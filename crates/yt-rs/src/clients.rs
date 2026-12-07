@@ -1,4 +1,4 @@
-use crate::YoutrackError;
+use crate::YouTrackError;
 pub use crate::clients::activities::*;
 pub use crate::clients::agiles::*;
 pub use crate::clients::articles::*;
@@ -57,12 +57,12 @@ pub enum AuthorizationFlow {
 }
 
 #[derive(Clone)]
-pub struct YoutrackClient {
+pub struct YouTrackClient {
     pub(crate) http: Client,
     pub(crate) base_uri: Url,
     authorization_flow: AuthorizationFlow,
 }
-impl YoutrackClient {
+impl YouTrackClient {
     /// `host_uri` is the YouTrack host only, e.g. `https://youtrack.example.com`
     /// or `https://example.com/youtrack` for installations under a subpath.
     /// The `api/` prefix is appended internally.
@@ -128,11 +128,11 @@ impl YoutrackClient {
             request_builder = request_builder.json(payload);
         }
 
-        let response = self.inner_send_authorized(request_builder).await?;
+        let response = self.send_authorized(request_builder).await?;
         self.decode_response(response).await
     }
 
-    pub(crate) async fn inner_send_multipart<R>(
+    pub(crate) async fn send_multipart<R>(
         &self,
         path: &str,
         query: &[(&str, String)],
@@ -145,7 +145,7 @@ impl YoutrackClient {
         let request_builder =
             self.http.request(Method::POST, endpoint).query(query).multipart(form);
 
-        let response = self.inner_send_authorized(request_builder).await?;
+        let response = self.send_authorized(request_builder).await?;
         self.decode_response(response).await
     }
 
@@ -154,7 +154,7 @@ impl YoutrackClient {
     /// would hit the parent collection, so those segments are refused here.
     fn endpoint(&self, path: &str) -> crate::Result<Url> {
         if path.split('/').any(|s| s.is_empty() || s == "." || s == "..") {
-            return Err(YoutrackError::InvalidPath(path.to_owned()));
+            return Err(YouTrackError::InvalidPath(path.to_owned()));
         }
         Ok(self.base_uri.join(path)?)
     }
@@ -180,21 +180,18 @@ impl YoutrackClient {
         if status.is_client_error()
             && let Ok(err) = serde_json::from_slice::<ApiError>(&bytes)
         {
-            return Err(YoutrackError::ApiError(err));
+            return Err(YouTrackError::Api(err));
         }
 
         // server errors and client errors whose body is not a youtrack
         // ApiError json (e.g. html from a reverse proxy)
-        Err(YoutrackError::UnexpectedStatus {
+        Err(YouTrackError::UnexpectedStatus {
             status,
             body: String::from_utf8_lossy(&bytes).into_owned(),
         })
     }
 
-    pub(crate) async fn inner_send_authorized(
-        &self,
-        req: RequestBuilder,
-    ) -> reqwest::Result<Response> {
+    pub(crate) async fn send_authorized(&self, req: RequestBuilder) -> reqwest::Result<Response> {
         let req = match &self.authorization_flow {
             AuthorizationFlow::PermanentBearerToken(token) => req.bearer_auth(token),
         };
@@ -203,57 +200,57 @@ impl YoutrackClient {
         self.http.execute(request).await
     }
 }
-impl YoutrackClient {
+impl YouTrackClient {
     pub fn users_api(&self) -> UsersApi<'_> {
-        UsersApi { internal: self }
+        UsersApi { client: self }
     }
 
     pub fn issues_api(&self) -> IssuesApi<'_> {
-        IssuesApi { internal: self }
+        IssuesApi { client: self }
     }
 
     pub fn commands_api(&self) -> CommandsApi<'_> {
-        CommandsApi { internal: self }
+        CommandsApi { client: self }
     }
 
     pub fn projects_api(&self) -> ProjectsApi<'_> {
-        ProjectsApi { internal: self }
+        ProjectsApi { client: self }
     }
 
     pub fn articles_api(&self) -> ArticlesApi<'_> {
-        ArticlesApi { internal: self }
+        ArticlesApi { client: self }
     }
 
     pub fn agiles_api(&self) -> AgilesApi<'_> {
-        AgilesApi { internal: self }
+        AgilesApi { client: self }
     }
 
     pub fn tags_api(&self) -> TagsApi<'_> {
-        TagsApi { internal: self }
+        TagsApi { client: self }
     }
 
     pub fn groups_api(&self) -> GroupsApi<'_> {
-        GroupsApi { internal: self }
+        GroupsApi { client: self }
     }
 
     pub fn saved_queries_api(&self) -> SavedQueriesApi<'_> {
-        SavedQueriesApi { internal: self }
+        SavedQueriesApi { client: self }
     }
 
     pub fn issue_link_types_api(&self) -> IssueLinkTypesApi<'_> {
-        IssueLinkTypesApi { internal: self }
+        IssueLinkTypesApi { client: self }
     }
 
     pub fn work_items_api(&self) -> WorkItemsApi<'_> {
-        WorkItemsApi { internal: self }
+        WorkItemsApi { client: self }
     }
 
     pub fn activities_api(&self) -> ActivitiesApi<'_> {
-        ActivitiesApi { internal: self }
+        ActivitiesApi { client: self }
     }
 
     pub fn search_api(&self) -> SearchApi<'_> {
-        SearchApi { internal: self }
+        SearchApi { client: self }
     }
 }
 
@@ -261,8 +258,8 @@ impl YoutrackClient {
 mod tests {
     use super::*;
 
-    fn client(host: &str) -> YoutrackClient {
-        YoutrackClient::new(
+    fn client(host: &str) -> YouTrackClient {
+        YouTrackClient::new(
             Client::new(),
             host,
             AuthorizationFlow::PermanentBearerToken(String::new()),
@@ -294,7 +291,7 @@ mod tests {
         let c = client("https://yt.example.com");
         for id in ["..", ".", ""] {
             let path = format!("issues/{}", esc(id));
-            assert!(matches!(c.endpoint(&path), Err(YoutrackError::InvalidPath(_))), "id {id:?}");
+            assert!(matches!(c.endpoint(&path), Err(YouTrackError::InvalidPath(_))), "id {id:?}");
         }
         let ok = c.endpoint(&format!("issues/{}", esc("../admin/projects/0-5"))).unwrap();
         assert_eq!(ok.as_str(), "https://yt.example.com/api/issues/..%2Fadmin%2Fprojects%2F0-5");

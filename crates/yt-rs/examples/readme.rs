@@ -1,4 +1,4 @@
-use yt_rs::{AuthorizationFlow, YoutrackClient};
+use yt_rs::{AuthorizationFlow, YouTrackClient};
 
 #[tokio::main]
 async fn main() {
@@ -7,7 +7,7 @@ async fn main() {
 
     let http = reqwest::Client::new();
     let client =
-        YoutrackClient::new(http, host.as_str(), AuthorizationFlow::PermanentBearerToken(token))
+        YouTrackClient::new(http, host.as_str(), AuthorizationFlow::PermanentBearerToken(token))
             .unwrap();
     let users_api = client.users_api();
 

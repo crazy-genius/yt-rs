@@ -1,11 +1,11 @@
-use crate::YoutrackClient;
+use crate::YouTrackClient;
 use crate::clients::esc;
 use crate::clients::params::{IssueListParams, MutationParams};
 use crate::constants::ENDPOINT_ADMIN_PROJECTS;
 use crate::models::{FieldsQuery, Issue};
 
 pub struct ProjectIssuesApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) project_id: &'a str,
 }
 impl<'a> ProjectIssuesApi<'a> {
@@ -15,11 +15,11 @@ impl<'a> ProjectIssuesApi<'a> {
 
     pub async fn list(&self, params: IssueListParams) -> crate::Result<Vec<Issue>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(&self, issue_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Issue> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{issue_id}", self.base(), issue_id = esc(issue_id)).as_str(),
                 fields.as_ref(),
@@ -29,7 +29,7 @@ impl<'a> ProjectIssuesApi<'a> {
 
     pub async fn create(&self, issue: &Issue, params: MutationParams) -> crate::Result<Issue> {
         let query = params.into_query();
-        self.internal.post(self.base().as_str(), Some(&query), issue).await
+        self.client.post(self.base().as_str(), Some(&query), issue).await
     }
 
     pub async fn update(
@@ -39,7 +39,7 @@ impl<'a> ProjectIssuesApi<'a> {
         params: MutationParams,
     ) -> crate::Result<Issue> {
         let query = params.into_query();
-        self.internal
+        self.client
             .post(
                 format!("{}/{issue_id}", self.base(), issue_id = esc(issue_id)).as_str(),
                 Some(&query),
@@ -49,7 +49,7 @@ impl<'a> ProjectIssuesApi<'a> {
     }
 
     pub async fn delete(&self, issue_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(format!("{}/{issue_id}", self.base(), issue_id = esc(issue_id)).as_str())
             .await
     }

@@ -1,4 +1,4 @@
-use super::YoutrackClient;
+use super::YouTrackClient;
 use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_USERS;
@@ -10,26 +10,26 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 
 pub struct UsersApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
 }
 impl<'a> UsersApi<'a> {
     pub fn profiles_api(&self, user_id: &'a str) -> UserProfilesApi<'a> {
-        UserProfilesApi { internal: self.internal, user_id }
+        UserProfilesApi { client: self.client, user_id }
     }
 
     /// The authenticated user. Comes back as the `Me` variant of [`User`], so the
     /// shared accessors (`id()`, `login()`, …) work on it.
     pub async fn me(&self, fields: Option<FieldsQuery>) -> crate::Result<User> {
-        self.internal.get(format!("{ENDPOINT_USERS}/me").as_str(), fields.as_ref()).await
+        self.client.get(format!("{ENDPOINT_USERS}/me").as_str(), fields.as_ref()).await
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<User>> {
         let query = params.into_query();
-        self.internal.get(ENDPOINT_USERS, Some(&query)).await
+        self.client.get(ENDPOINT_USERS, Some(&query)).await
     }
 
     pub async fn get(&self, user_id: &str, fields: Option<FieldsQuery>) -> crate::Result<User> {
-        self.internal
+        self.client
             .get(
                 format!("{ENDPOINT_USERS}/{user_id}", user_id = esc(user_id)).as_str(),
                 fields.as_ref(),
@@ -43,7 +43,7 @@ impl<'a> UsersApi<'a> {
         params: ListParams,
     ) -> crate::Result<Vec<SavedQuery>> {
         let query = params.into_query();
-        self.internal
+        self.client
             .get(
                 format!("{ENDPOINT_USERS}/{user_id}/savedQueries", user_id = esc(user_id)).as_str(),
                 Some(&query),
@@ -53,7 +53,7 @@ impl<'a> UsersApi<'a> {
 
     pub async fn tags(&self, user_id: &str, params: ListParams) -> crate::Result<Vec<Tag>> {
         let query = params.into_query();
-        self.internal
+        self.client
             .get(
                 format!("{ENDPOINT_USERS}/{user_id}/tags", user_id = esc(user_id)).as_str(),
                 Some(&query),
@@ -63,7 +63,7 @@ impl<'a> UsersApi<'a> {
 }
 
 pub struct UserProfilesApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) user_id: &'a str,
 }
 impl<'a> UserProfilesApi<'a> {
@@ -78,7 +78,7 @@ impl<'a> UserProfilesApi<'a> {
         kind: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<T> {
-        self.internal.get(self.path(kind).as_str(), fields.as_ref()).await
+        self.client.get(self.path(kind).as_str(), fields.as_ref()).await
     }
 
     async fn write<T: Serialize + DeserializeOwned>(
@@ -87,7 +87,7 @@ impl<'a> UserProfilesApi<'a> {
         profile: &T,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<T> {
-        self.internal.post(self.path(kind).as_str(), fields.as_ref(), profile).await
+        self.client.post(self.path(kind).as_str(), fields.as_ref(), profile).await
     }
 
     pub async fn general(&self, fields: Option<FieldsQuery>) -> crate::Result<GeneralUserProfile> {

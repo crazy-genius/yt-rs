@@ -1,11 +1,11 @@
-use crate::YoutrackClient;
+use crate::YouTrackClient;
 use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_ADMIN_PROJECTS;
 use crate::models::{FieldsQuery, ProjectCustomField};
 
 pub struct ProjectCustomFieldsApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) project_id: &'a str,
 }
 impl<'a> ProjectCustomFieldsApi<'a> {
@@ -15,7 +15,7 @@ impl<'a> ProjectCustomFieldsApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<ProjectCustomField>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -23,7 +23,7 @@ impl<'a> ProjectCustomFieldsApi<'a> {
         field_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ProjectCustomField> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{field_id}", self.base(), field_id = esc(field_id)).as_str(),
                 fields.as_ref(),
@@ -37,7 +37,7 @@ impl<'a> ProjectCustomFieldsApi<'a> {
         field: &ProjectCustomField,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ProjectCustomField> {
-        self.internal.post(self.base().as_str(), fields.as_ref(), field).await
+        self.client.post(self.base().as_str(), fields.as_ref(), field).await
     }
 
     pub async fn update(
@@ -46,7 +46,7 @@ impl<'a> ProjectCustomFieldsApi<'a> {
         field: &ProjectCustomField,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ProjectCustomField> {
-        self.internal
+        self.client
             .post(
                 format!("{}/{field_id}", self.base(), field_id = esc(field_id)).as_str(),
                 fields.as_ref(),
@@ -57,7 +57,7 @@ impl<'a> ProjectCustomFieldsApi<'a> {
 
     /// Detaches the field from the project; the field itself is kept.
     pub async fn remove(&self, field_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(format!("{}/{field_id}", self.base(), field_id = esc(field_id)).as_str())
             .await
     }

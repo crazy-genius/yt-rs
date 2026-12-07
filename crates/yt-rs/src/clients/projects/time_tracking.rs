@@ -1,11 +1,11 @@
-use crate::YoutrackClient;
+use crate::YouTrackClient;
 use crate::clients::esc;
 use crate::clients::params::ListParams;
 use crate::constants::ENDPOINT_ADMIN_PROJECTS;
 use crate::models::{FieldsQuery, ProjectTimeTrackingSettings, WorkItemType};
 
 pub struct ProjectTimeTrackingApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) project_id: &'a str,
 }
 impl<'a> ProjectTimeTrackingApi<'a> {
@@ -14,14 +14,14 @@ impl<'a> ProjectTimeTrackingApi<'a> {
     }
 
     pub fn work_item_types_api(&self) -> ProjectWorkItemTypesApi<'a> {
-        ProjectWorkItemTypesApi { internal: self.internal, project_id: self.project_id }
+        ProjectWorkItemTypesApi { client: self.client, project_id: self.project_id }
     }
 
     pub async fn get(
         &self,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ProjectTimeTrackingSettings> {
-        self.internal.get(self.base().as_str(), fields.as_ref()).await
+        self.client.get(self.base().as_str(), fields.as_ref()).await
     }
 
     pub async fn update(
@@ -29,12 +29,12 @@ impl<'a> ProjectTimeTrackingApi<'a> {
         settings: &ProjectTimeTrackingSettings,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<ProjectTimeTrackingSettings> {
-        self.internal.post(self.base().as_str(), fields.as_ref(), settings).await
+        self.client.post(self.base().as_str(), fields.as_ref(), settings).await
     }
 }
 
 pub struct ProjectWorkItemTypesApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) project_id: &'a str,
 }
 impl<'a> ProjectWorkItemTypesApi<'a> {
@@ -48,7 +48,7 @@ impl<'a> ProjectWorkItemTypesApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<WorkItemType>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(
@@ -56,7 +56,7 @@ impl<'a> ProjectWorkItemTypesApi<'a> {
         work_item_type_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<WorkItemType> {
-        self.internal
+        self.client
             .get(
                 format!(
                     "{}/{work_item_type_id}",
@@ -75,11 +75,11 @@ impl<'a> ProjectWorkItemTypesApi<'a> {
         work_item_type: &WorkItemType,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<WorkItemType> {
-        self.internal.post(self.base().as_str(), fields.as_ref(), work_item_type).await
+        self.client.post(self.base().as_str(), fields.as_ref(), work_item_type).await
     }
 
     pub async fn remove(&self, work_item_type_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(
                 format!(
                     "{}/{work_item_type_id}",

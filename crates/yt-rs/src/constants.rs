@@ -1,5 +1,5 @@
 // relative and with a trailing slash: joined onto the host url in
-// `YoutrackClient::new`, and endpoint paths are joined onto the result
+// `YouTrackClient::new`, and endpoint paths are joined onto the result
 pub const REST_API_PREFIX: &str = "api/";
 
 pub const ENDPOINT_USERS: &str = "users";

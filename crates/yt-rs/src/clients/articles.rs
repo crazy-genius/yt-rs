@@ -6,34 +6,34 @@ pub use comments::*;
 
 use crate::clients::params::{ListParams, MutationParams};
 use crate::constants::ENDPOINT_ARTICLES;
-use crate::{Article, AttachedTagsApi, FieldsQuery, YoutrackClient};
+use crate::{Article, AttachedTagsApi, FieldsQuery, YouTrackClient};
 
 pub struct ArticlesApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
 }
 impl<'a> ArticlesApi<'a> {
     pub fn comments_api(&self, article_id: &'a str) -> ArticleCommentsApi<'a> {
-        ArticleCommentsApi { internal: self.internal, article_id }
+        ArticleCommentsApi { client: self.client, article_id }
     }
 
     pub fn attachments_api(&self, article_id: &'a str) -> ArticleAttachmentsApi<'a> {
-        ArticleAttachmentsApi { internal: self.internal, article_id }
+        ArticleAttachmentsApi { client: self.client, article_id }
     }
 
     pub fn tags_api(&self, article_id: &str) -> AttachedTagsApi<'a> {
         AttachedTagsApi {
-            internal: self.internal,
+            client: self.client,
             base: format!("{ENDPOINT_ARTICLES}/{article_id}/tags", article_id = esc(article_id)),
         }
     }
 
     pub fn child_articles_api(&self, article_id: &'a str) -> ChildArticlesApi<'a> {
-        ChildArticlesApi { internal: self.internal, article_id }
+        ChildArticlesApi { client: self.client, article_id }
     }
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<Article>> {
         let query = params.into_query();
-        self.internal.get(ENDPOINT_ARTICLES, Some(&query)).await
+        self.client.get(ENDPOINT_ARTICLES, Some(&query)).await
     }
 
     pub async fn get(
@@ -41,7 +41,7 @@ impl<'a> ArticlesApi<'a> {
         article_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Article> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{article_id}", ENDPOINT_ARTICLES, article_id = esc(article_id))
                     .as_str(),
@@ -56,7 +56,7 @@ impl<'a> ArticlesApi<'a> {
         params: MutationParams,
     ) -> crate::Result<Article> {
         let query = params.into_query();
-        self.internal.post(ENDPOINT_ARTICLES, Some(&query), article).await
+        self.client.post(ENDPOINT_ARTICLES, Some(&query), article).await
     }
 
     pub async fn update(
@@ -66,7 +66,7 @@ impl<'a> ArticlesApi<'a> {
         params: MutationParams,
     ) -> crate::Result<Article> {
         let query = params.into_query();
-        self.internal
+        self.client
             .post(
                 format!("{}/{article_id}", ENDPOINT_ARTICLES, article_id = esc(article_id))
                     .as_str(),
@@ -77,7 +77,7 @@ impl<'a> ArticlesApi<'a> {
     }
 
     pub async fn delete(&self, article_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(
                 format!("{}/{article_id}", ENDPOINT_ARTICLES, article_id = esc(article_id))
                     .as_str(),
@@ -90,7 +90,7 @@ impl<'a> ArticlesApi<'a> {
         article_id: &str,
         fields: Option<FieldsQuery>,
     ) -> crate::Result<Article> {
-        self.internal
+        self.client
             .get(
                 format!(
                     "{}/{article_id}/parentArticle",
@@ -105,7 +105,7 @@ impl<'a> ArticlesApi<'a> {
 }
 
 pub struct ChildArticlesApi<'a> {
-    pub(crate) internal: &'a YoutrackClient,
+    pub(crate) client: &'a YouTrackClient,
     pub(crate) article_id: &'a str,
 }
 impl<'a> ChildArticlesApi<'a> {
@@ -115,11 +115,11 @@ impl<'a> ChildArticlesApi<'a> {
 
     pub async fn list(&self, params: ListParams) -> crate::Result<Vec<Article>> {
         let query = params.into_query();
-        self.internal.get(self.base().as_str(), Some(&query)).await
+        self.client.get(self.base().as_str(), Some(&query)).await
     }
 
     pub async fn get(&self, child_id: &str, fields: Option<FieldsQuery>) -> crate::Result<Article> {
-        self.internal
+        self.client
             .get(
                 format!("{}/{child_id}", self.base(), child_id = esc(child_id)).as_str(),
                 fields.as_ref(),
@@ -129,13 +129,9 @@ impl<'a> ChildArticlesApi<'a> {
 
     /// Creates a new child article, or attaches an existing one when `article`
     /// carries only an `id`.
-    pub async fn create(
-        &self,
-        article: &Article,
-        params: MutationParams,
-    ) -> crate::Result<Article> {
+    pub async fn add(&self, article: &Article, params: MutationParams) -> crate::Result<Article> {
         let query = params.into_query();
-        self.internal.post(self.base().as_str(), Some(&query), article).await
+        self.client.post(self.base().as_str(), Some(&query), article).await
     }
 
     pub async fn update(
@@ -145,7 +141,7 @@ impl<'a> ChildArticlesApi<'a> {
         params: MutationParams,
     ) -> crate::Result<Article> {
         let query = params.into_query();
-        self.internal
+        self.client
             .post(
                 format!("{}/{child_id}", self.base(), child_id = esc(child_id)).as_str(),
                 Some(&query),
@@ -156,7 +152,7 @@ impl<'a> ChildArticlesApi<'a> {
 
     /// Detaches the child article from its parent; the article itself is kept.
     pub async fn remove(&self, child_id: &str) -> crate::Result<()> {
-        self.internal
+        self.client
             .delete(format!("{}/{child_id}", self.base(), child_id = esc(child_id)).as_str())
             .await
     }
@@ -168,8 +164,8 @@ mod tests {
     use crate::AuthorizationFlow;
     use reqwest::Client;
 
-    fn client() -> YoutrackClient {
-        YoutrackClient::new(
+    fn client() -> YouTrackClient {
+        YouTrackClient::new(
             Client::new(),
             "https://yt.example.com",
             AuthorizationFlow::PermanentBearerToken(String::new()),
@@ -180,7 +176,7 @@ mod tests {
     #[test]
     fn sub_resource_paths_join_under_api_prefix() {
         let c = client();
-        let api = ArticlesApi { internal: &c };
+        let api = ArticlesApi { client: &c };
         for (path, expected) in [
             (
                 api.child_articles_api("42-1").base(),
